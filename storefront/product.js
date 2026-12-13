@@ -1,0 +1,139 @@
+const getProductElement = id => document.getElementById(id);
+const requested = catalog.find(item => item.slug === location.pathname.split('/').pop());
+if (requested) {
+  let current = requested;
+  const image = getProductElement('product-image');
+  const gallery = getProductElement('product-thumbnails');
+  const picker = getProductElement('product-size');
+  const tabs = getProductElement('collar-tabs');
+  const panel = getProductElement('collar-panel');
+  const result = getProductElement('product-result');
+  const group = variantGroup(requested);
+  const setImage = path => {
+    if (path) image.src = mediaUrl(path);
+    else image.removeAttribute('src');
+  };
+
+  function selectProduct(product) {
+    current = product;
+    image.alt = product.name;
+    setImage(product.images[0]);
+    gallery.replaceChildren();
+    for (const [index,path] of product.images.entries()) {
+      const thumb = document.createElement('button');
+      thumb.type = 'button';
+      thumb.setAttribute('aria-label', 'Show product photo ' + (index+1));
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = mediaUrl(path);
+      thumb.append(img);
+      thumb.onclick = () => setImage(path);
+      gallery.append(thumb);
+    }
+    getProductElement('product-fabric').textContent = product.fabric || '';
+    const price = getProductElement('product-price');
+    const amount = value => 'Rs ' + value.toLocaleString('en-PK');
+    price.textContent = amount(product.price);
+    if (product.originalPrice > product.price) {
+      const original = document.createElement('del');
+      original.textContent = amount(product.originalPrice);
+      price.prepend(original,' ');
+      price.append(' · ' + product.discountPercent + '% off');
+    }
+    getProductElement('product-description').textContent = product.description?.startsWith('$') ? '' : product.description || '';
+    const sizes = product.collectionSlugs.includes('unstitched') || /unstitched/i.test(product.name) ? [] : product.sizes || [];
+    getProductElement('product-size-label').hidden = !sizes.length;
+    picker.required = Boolean(sizes.length);
+    picker.replaceChildren();
+    if (sizes.length) {
+      picker.add(new Option('Select size',''));
+      for (const size of sizes) {
+        const option = new Option(size,size);
+        option.disabled = product.soldOutSizes?.includes(size) || false;
+        picker.add(option);
+      }
+    }
+    getProductElement('product-add').disabled = !product.inStock;
+    getProductElement('product-mobile-add').disabled = !product.inStock;
+    result.textContent = product.inStock ? '' : 'Sold out';
+    for (const tab of tabs.children) {
+      const active = tab.dataset.slug === product.slug;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      if (active) panel.setAttribute('aria-labelledby',tab.id);
+    }
+  }
+
+  getProductElement('group-product-name').textContent = groupTitle(requested);
+  document.title = groupTitle(requested) + ' · Mehrab Essentials';
+  if (collarStyle(requested)) {
+    const colors = getProductElement('product-color');
+    const alternatives = groupProducts(catalog.filter(item => collarStyle(item)));
+    for (const item of alternatives) colors.add(new Option(groupTitle(item), item.slug));
+    colors.value = alternatives.find(item => variantGroup(item) === group).slug;
+    getProductElement('product-color-label').hidden = alternatives.length <= 1;
+    colors.addEventListener('change', () => { location.href = '/products/' + colors.value; });
+    for (const [style,label] of collarStyles) {
+      const variant = catalog.find(item => variantGroup(item) === group && collarStyle(item)?.[0] === style);
+      if (!variant) continue;
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.id = 'collar-' + style;
+      tab.dataset.slug = variant.slug;
+      tab.textContent = label;
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-controls',panel.id);
+      tab.onclick = () => {
+        selectProduct(variant);
+        history.replaceState(null,'','/products/' + variant.slug);
+      };
+      tabs.append(tab);
+    }
+    tabs.hidden = false;
+    panel.setAttribute('role','tabpanel');
+    tabs.addEventListener('keydown', event => {
+      const buttons = Array.from(tabs.children).filter(tab => !tab.disabled);
+      const index = buttons.indexOf(event.target);
+      if (index < 0 || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length-1 :
+        (index + (event.key === 'ArrowLeft' ? -1 : 1) + buttons.length) % buttons.length;
+      buttons[next].click();
+      buttons[next].focus();
+    });
+  }
+  selectProduct(current);
+  const mobileBuy = document.querySelector('.product-mobile-buy');
+  mobileBuy.hidden = false;
+  const primaryButton = getProductElement('product-add');
+  const mobileButton = getProductElement('product-mobile-add');
+  mobileButton.addEventListener('click', event => {
+    if (picker.required && !picker.value) {
+      event.preventDefault();
+      picker.scrollIntoView({block:'center'});
+      picker.focus({preventScroll:true});
+      picker.reportValidity();
+    }
+  });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      mobileBuy.hidden = entry.isIntersecting;
+    }).observe(primaryButton);
+  }
+  getProductElement('product-form').onsubmit = event => {
+    event.preventDefault();
+    if (!current.inStock) return;
+    let bag;
+    try { bag = JSON.parse(localStorage.getItem('mehrab-bag') || '[]'); }
+    catch { bag = []; }
+    if (!Array.isArray(bag)) bag = [];
+    const size = picker.value;
+    const existing = bag.find(item => item.slug === current.slug && item.size === size);
+    if (existing) existing.qty += 1;
+    else bag.push({slug:current.slug,size,qty:1});
+    localStorage.setItem('mehrab-bag',JSON.stringify(bag));
+    result.textContent = 'Added to your bag.';
+    mobileButton.textContent = 'Added to bag';
+    setTimeout(() => { mobileButton.textContent = 'Add to bag'; }, 1600);
+  };
+}

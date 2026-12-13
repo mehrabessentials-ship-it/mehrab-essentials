@@ -1,0 +1,14 @@
+{
+  "email": {
+    "enabled": false,
+    "api_key": "",
+    "from": "orders@mehrabessentials.com"
+  },
+  "sms": {
+    "enabled": false,
+    "account_sid": "",
+    "auth_token": "",
+    "from": "",
+    "messaging_service_sid": ""
+  }
+}

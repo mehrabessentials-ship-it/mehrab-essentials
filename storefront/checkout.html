@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout · Mehrab Essentials</title>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/campaigns.css">
+<link rel="stylesheet" href="/checkout.css">
+<script defer src="/catalog.js"></script><script defer src="/checkout.js"></script>
+</head>
+<body>
+<header class="masthead checkout-masthead">
+  <a class="checkout-back" href="/#shop">Back to shop</a>
+  <a class="brand" href="/" aria-label="Mehrab Essentials home"><img class="brand-logo" src="/media/mehrab-logo.png" alt="Mehrab Essentials" width="76" height="76"></a>
+</header>
+<main class="checkout-wrap">
+  <section id="checkout-view" aria-labelledby="checkout-heading">
+    <h1 id="checkout-heading">Checkout</h1>
+    <div class="checkout-grid">
+      <form id="checkout">
+        <h2>Delivery details</h2>
+        <label>Full name<input name="customer" autocomplete="name" required maxlength="100"></label>
+        <div class="checkout-fields">
+          <label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
+          <label>Email <span>(optional)</span><input name="email" type="email" autocomplete="email" maxlength="254"></label>
+        </div>
+        <label>City<input name="city" autocomplete="address-level2" maxlength="60" required></label>
+        <label>Delivery address<textarea name="address" autocomplete="street-address" required maxlength="500" rows="3"></textarea></label>
+        <div class="checkout-payment"><p>Payment</p><strong>Cash on delivery</strong></div>
+        <label class="checkout-opt-in"><input name="policy_acceptance" type="checkbox" value="__POLICY_VERSION__" required>
+          <span>I agree to the <a href="https://mehrabessentials.com/terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>
+          and have read the <a href="https://mehrabessentials.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</span>
+        </label>
+        <button id="place-order" class="checkout-primary" disabled>Place order</button>
+        <p id="message" role="status"></p>
+      </form>
+      <aside class="checkout-summary" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">Order summary</h2>
+        <ul id="checkout-items"></ul>
+        <dl class="checkout-totals">
+          <div><dt>Merchandise</dt><dd id="checkout-subtotal">—</dd></div>
+          <div id="checkout-discount-row" hidden><dt>Discount</dt><dd id="checkout-discount"></dd></div>
+          <div><dt>Delivery</dt><dd id="checkout-delivery">—</dd></div>
+          <div class="checkout-total"><dt>Total</dt><dd id="checkout-total">—</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+  <section id="confirmation" class="checkout-confirmation" aria-labelledby="confirmation-title" hidden>
+    <span class="checkout-check" aria-hidden="true">✓</span>
+    <h1 id="confirmation-title" tabindex="-1">Order placed</h1>
+    <p>Your order has been received.</p>
+    <dl class="checkout-totals">
+      <div><dt>Order number</dt><dd id="confirmation-id"></dd></div>
+      <div><dt>Payment</dt><dd>Cash on delivery</dd></div>
+      <div class="checkout-total"><dt>Total</dt><dd id="confirmation-total"></dd></div>
+    </dl>
+    <a id="confirmation-track" class="checkout-primary" href="/" hidden>Track order</a>
+    <a class="checkout-back" href="/#shop">Continue shopping</a>
+  </section>
+</main>
+</body>
+</html>

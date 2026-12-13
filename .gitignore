@@ -1,0 +1,7 @@
+private/
+.env*
+.venv/
+.vercel/
+__pycache__/
+*.sqlite3*
+*.pyc

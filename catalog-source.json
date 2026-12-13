@@ -1,0 +1,1193 @@
+[
+  {
+    "slug": "mehrab-formal-rust-brown-waist-coat",
+    "name": "Mehrab Formal Rust Brown Waist Coat",
+    "price": 6500,
+    "fabric": "Karandi",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#522900",
+        "name": "Rust Brown "
+      }
+    ],
+    "description": "A rust brown waist coat with a neat and clean overall finish. The neutral shade makes it easy to wear in different settings, from daily use to dinners and formal occasions.",
+    "images": [
+      "media/0-0.webp",
+      "media/0-1.webp",
+      "media/0-2.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-formal-sand-beige-sherwani-collar-shalwar-kameez",
+    "name": "Mehrab Formal Sand Beige Sherwani Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#734500",
+        "name": "Sand Beige"
+      }
+    ],
+    "description": "A sand beige shalwar kameez with a neat shirt-style collar and clean overall finish. The neutral shade makes it easy to wear in different settings, from daily use to dinners and semi-formal occasions.",
+    "images": [
+      "media/1-0.webp",
+      "media/1-1.webp",
+      "media/1-2.webp",
+      "media/1-3.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-charcoal-grey-unstitched-shalwar-kameez",
+    "name": "Mehrab Essential Charcoal Grey Unstitched Shalwar Kameez",
+    "price": 3250,
+    "fabric": "Wash & Wear",
+    "sizes": [],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "unstitched"
+    ],
+    "colors": [
+      {
+        "hex": "#5e5e5e",
+        "name": "Charcoal Grey"
+      }
+    ],
+    "description": "Mehrab Charcoal Grey Unstitched is a timeless addition to any traditional wardrobe. The classic Charcoal Grey shade gives a smart and refined appearance, while the unstitched fabric allows you to choose your preferred fitting and design. A versatile option for everyday wear, dinners, gatherings and formal occasions.",
+    "images": [
+      "media/2-0.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-formal-smoky-grey-sherwani-collar-shalwar-kameez",
+    "name": "Mehrab Formal Smoky Grey Sherwani Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#4d4d4d",
+        "name": "Smoky Grey"
+      }
+    ],
+    "description": "A smoky grey shalwar kameez with a neat shirt-style collar and clean overall finish. The neutral shade makes it easy to wear in different settings, from daily use to dinners and semi-formal occasions.",
+    "images": [
+      "media/3-0.webp",
+      "media/3-1.webp",
+      "media/3-2.webp",
+      "media/3-3.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-formal-smoky-grey-shirt-collar-shalwar-kameez",
+    "name": "Mehrab Formal Smoky Grey Shirt Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#26221f",
+        "name": "Smoky Grey"
+      }
+    ],
+    "description": "A smoky grey shalwar kameez with a neat shirt-style collar and clean overall finish. The neutral shade makes it easy to wear in different settings, from daily use to dinners and semi-formal occasions.",
+    "images": [
+      "media/4-0.webp",
+      "media/4-1.webp",
+      "media/4-2.webp",
+      "media/4-3.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-formal-smoky-grey-round-neck-shalwar-kameez",
+    "name": "Mehrab Formal Smoky Grey Round Neck Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#26221f",
+        "name": "Charcoal"
+      }
+    ],
+    "description": "A smoky grey shalwar kameez with a neat round neck collar and clean overall finish. The neutral shade makes it easy to wear in different settings, from daily use to dinners and semi-formal occasions.",
+    "images": [
+      "media/5-0.webp",
+      "media/5-1.webp",
+      "media/5-2.webp",
+      "media/5-3.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-signature-textured-off-white-unstitched-suit",
+    "name": "Mehrab Signature Textured Off White Unstitched Suit",
+    "price": 4750,
+    "fabric": "Premium Blended",
+    "sizes": [],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "unstitched"
+    ],
+    "colors": [
+      {
+        "hex": "#26221f",
+        "name": "Charcoal"
+      }
+    ],
+    "description": "This off white unstitched suit has a subtle textured finish that gives the fabric a clean and distinctive look. It can be tailored in the collar, fit and style you prefer, making it suitable for Jummah, Eid, gatherings and everyday wear.",
+    "images": [
+      "media/6-0.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-signature-textured-navy-blue-unstitched-suit",
+    "name": "Mehrab Signature Textured Navy Blue Unstitched Suit",
+    "price": 4750,
+    "fabric": "Premium Blended",
+    "sizes": [],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "unstitched"
+    ],
+    "colors": [
+      {
+        "hex": "#000080",
+        "name": "Navy Blue"
+      }
+    ],
+    "description": "This navy blue unstitched suit has a subtle textured finish that gives the fabric a richer and more distinctive look. It can be tailored in your preferred collar, fit and style, making it a versatile choice for everyday wear, office use, dinners and special gatherings.",
+    "images": [
+      "media/7-0.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-signature-textured-navy-blue-shirt-collar-shalwar-kameez",
+    "name": "Mehrab Signature Textured Navy Blue Shirt Collar Shalwar Kameez",
+    "price": 6250,
+    "fabric": "Premium Blended",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL",
+      "3XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#000080",
+        "name": "Navy Blue"
+      }
+    ],
+    "description": "The textured navy blue fabric gives this shalwar kameez extra depth while the plain shirt-style collar keeps the look sharp and balanced. Premium buttons and neat finishing complete the design, making it suitable for work, dinners, family events and semi-formal wear.",
+    "images": [
+      "media/8-0.webp",
+      "media/8-1.webp",
+      "media/8-2.webp",
+      "media/8-3.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-signature-textured-navy-blue-round-neck-shalwar-kameez",
+    "name": "Mehrab Signature Textured Navy Blue Round Neck Shalwar Kameez",
+    "price": 6250,
+    "fabric": "Premium Blended",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL",
+      "3XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#000080",
+        "name": "Navy Blue"
+      }
+    ],
+    "description": "This navy blue shalwar kameez combines a subtle fabric texture with a plain round neckline and premium buttons. The clean design keeps it easy to wear during the day while still looking smart enough for dinners, gatherings and semi-formal occasions.",
+    "images": [
+      "media/9-0.webp",
+      "media/9-1.webp",
+      "media/9-2.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-signature-textured-navy-blue-sherwani-collar-shalwar-kameez",
+    "name": "Mehrab Signature Textured Navy Blue Sherwani Collar Shalwar Kameez",
+    "price": 6250,
+    "fabric": "Premium Blended",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL",
+      "3XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#000080",
+        "name": "Navy Blue"
+      }
+    ],
+    "description": "The subtle texture gives this navy blue shalwar kameez a richer look while keeping the design simple. A plain sherwani collar, premium buttons and neat finishing add a polished touch without making it feel too formal. A versatile choice for Jummah, dinners, family gatherings and semi-formal occasions.",
+    "images": [
+      "media/10-0.webp",
+      "media/10-1.webp",
+      "media/10-2.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-signature-textured-off-white-shirt-collar-shalwar-kameez",
+    "name": "Mehrab Signature Textured Off White Shirt Collar Shalwar Kameez",
+    "price": 6250,
+    "fabric": "Premium Blended",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL",
+      "3XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#faf9f6",
+        "name": "Off White"
+      }
+    ],
+    "description": "A plain shirt-style collar gives this off white textured shalwar kameez a sharper finish while keeping the design simple. Premium buttons and the subtle fabric texture add detail without making the outfit look busy. Suitable for work, Jummah, dinners and family occasions.",
+    "images": [
+      "media/11-0.webp",
+      "media/11-1.webp",
+      "media/11-2.webp",
+      "media/11-3.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-signature-textured-off-white-round-neck-shalwar-kameez",
+    "name": "Mehrab Signature Textured Off White Round Neck Shalwar Kameez",
+    "price": 6250,
+    "fabric": "Premium Blended",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL",
+      "3XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#faf9f6",
+        "name": "Off White"
+      }
+    ],
+    "description": "This off white shalwar kameez combines a subtle fabric texture with a plain round neckline and premium buttons. The simple design keeps it versatile for Jummah, daytime gatherings, Eid and regular wear.",
+    "images": [
+      "media/12-0.webp",
+      "media/12-1.webp",
+      "media/12-2.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-signature-textured-off-white-sherwani-collar-shalwar-kameez",
+    "name": "Mehrab Signature Textured Off White Sherwani Collar Shalwar Kameez",
+    "price": 6250,
+    "fabric": "Premium Blended",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL",
+      "3XL"
+    ],
+    "inStock": true,
+    "isNew": true,
+    "collectionSlugs": [
+      "premium",
+      "new-arrivals",
+      "summer-heritage",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#faf9f6",
+        "name": "Off White"
+      }
+    ],
+    "description": "The subtle texture gives this off white shalwar kameez more character while keeping the overall look clean. A plain sherwani collar, premium buttons and neat finishing make it an easy choice for Jummah, Eid, daytime events and family gatherings.",
+    "images": [
+      "media/13-0.webp",
+      "media/13-1.webp",
+      "media/13-2.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-navy-blue-unstitched-shalwar-kameez",
+    "name": "Mehrab Essential Navy Blue Unstitched Shalwar Kameez",
+    "price": 3250,
+    "fabric": "Wash & Wear",
+    "sizes": [],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "unstitched"
+    ],
+    "colors": [
+      {
+        "hex": "#000080",
+        "name": "Navy Blue"
+      }
+    ],
+    "description": "Mehrab Navy Blue Unstitched combines a classic color with the flexibility of custom tailoring. The deep Navy Blue shade gives a refined appearance without looking overly formal. Get it stitched according to your preferred fit and style for everyday wear, dinners, gatherings and semi-formal occasions.",
+    "images": [
+      "media/14-0.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-grey-unstitched-shalwar-kameez",
+    "name": "Mehrab Essential Grey Unstitched Shalwar Kameez",
+    "price": 3250,
+    "fabric": "Wash & Wear",
+    "sizes": [],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "unstitched"
+    ],
+    "colors": [
+      {
+        "hex": "#bcc2c2",
+        "name": "Grey"
+      }
+    ],
+    "description": "Mehrab Grey Unstitched offers a clean and understated traditional look. The neutral Grey shade is easy to wear and works well for both casual and semi-formal occasions. The unstitched fabric gives you the freedom to tailor your shalwar kameez according to your preferred measurements and style.",
+    "images": [
+      "media/15-0.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-black-unstitched-shalwar-kameez",
+    "name": "Mehrab Essential Black Unstitched Shalwar Kameez",
+    "price": 3250,
+    "fabric": "Wash & Wear",
+    "sizes": [],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "unstitched"
+    ],
+    "colors": [
+      {
+        "hex": "#26221f",
+        "name": "Charcoal"
+      }
+    ],
+    "description": "Mehrab Black Unstitched is a timeless addition to any traditional wardrobe. The classic Black shade gives a smart and refined appearance, while the unstitched fabric allows you to choose your preferred fitting and design. A versatile option for everyday wear, dinners, gatherings and formal occasions.",
+    "images": [
+      "media/16-0.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-bottle-green-unstitched-shalwar-kameez",
+    "name": "Mehrab Essential Bottle Green Unstitched Shalwar Kameez",
+    "price": 3250,
+    "fabric": "Wash & Wear",
+    "sizes": [],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "unstitched"
+    ],
+    "colors": [
+      {
+        "hex": "#006a4e",
+        "name": "Charcoal"
+      }
+    ],
+    "description": "Mehrab Bottle Green Unstitched offers a rich and elegant look for men who prefer deeper traditional shades. The unstitched fabric can be tailored according to your preferred fit and design. Bottle Green is an excellent choice for dinners, family gatherings, festive occasions and semi-formal wear.",
+    "images": [
+      "media/17-0.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-brown-unstitched-shalwar-kameez",
+    "name": "Mehrab Essential Brown Unstitched Shalwar Kameez",
+    "price": 3250,
+    "fabric": "Wash & Wear",
+    "sizes": [],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "unstitched"
+    ],
+    "colors": [
+      {
+        "hex": "#362511",
+        "name": "Brown"
+      }
+    ],
+    "description": "Mehrab Brown Unstitched brings a warm and classic look to traditional menswear. The unstitched fabric allows you to customize your shalwar kameez according to your preferred measurements, cut and style. The rich Brown shade makes it a versatile option for everyday wear, dinners, gatherings and semi-formal occasions.",
+    "images": [
+      "media/18-0.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-pearl-white-unstitched-shalwar-kameez",
+    "name": "Mehrab Essential Pearl White Unstitched Shalwar Kameez",
+    "price": 3250,
+    "fabric": "Wash & Wear",
+    "sizes": [],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "unstitched"
+    ],
+    "colors": [
+      {
+        "hex": "#f8f8f9",
+        "name": "white"
+      }
+    ],
+    "description": "Mehrab Pearl White Unstitched is a refined choice for men who prefer a clean and timeless look. The unstitched fabric gives you the freedom to get your shalwar kameez tailored according to your preferred fit and style. The Pearl White shade works beautifully for daily wear, Friday wear, gatherings and special occasions.",
+    "images": [
+      "media/19-0.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-formal-brown-shirt-collar-shalwar-kameez",
+    "name": "Mehrab Formal Brown Shirt Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#362511",
+        "name": "Brown"
+      }
+    ],
+    "description": "A deep brown shalwar kameez with a structured shirt collar. The warm color gives it a distinctive look while the simple design keeps it easy to style. Suitable for evening wear, dinners and family events.",
+    "images": [
+      "media/20-0.webp",
+      "media/20-1.webp",
+      "media/20-2.webp",
+      "media/20-3.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-formal-grey-shirt-collar-shalwar-kameez",
+    "name": "Mehrab Formal Grey Shirt Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#808080",
+        "name": "Charcoal"
+      }
+    ],
+    "description": "A grey shalwar kameez with a neat shirt-style collar and clean overall finish. The neutral shade makes it easy to wear in different settings, from daily use to dinners and semi-formal occasions.",
+    "images": [
+      "media/21-0.webp",
+      "media/21-1.webp",
+      "media/21-2.webp",
+      "media/21-3.webp"
+    ]
+  },
+  {
+    "slug": "mehrab-formal-white-shirt-collar-shalwar-kameez",
+    "name": "Mehrab Formal White Shirt Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#f8f6f0",
+        "name": "Charcoal"
+      }
+    ],
+    "description": "A clean white shalwar kameez with a classic shirt collar. Simple and fresh, with a slightly more formal look than a traditional neckline. Ideal for Jummah, daytime events, work or family gatherings.",
+    "images": [
+      "media/22-0.jpg",
+      "media/22-1.jpg",
+      "media/22-2.jpg",
+      "media/22-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-formal-bottle-green-shirt-collar-shalwar-kameez",
+    "name": "Mehrab Formal Bottle Green Shirt Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#006a4e",
+        "name": "Green"
+      }
+    ],
+    "description": "A bottle green shalwar kameez with a clean shirt-style collar. The rich color gives the outfit a strong look while the collar adds a smart finish. A good option for dinners, events and festive occasions.",
+    "images": [
+      "media/23-0.jpg",
+      "media/23-1.jpg",
+      "media/23-2.jpg",
+      "media/23-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-formal-navy-blue-shirt-collar-shalwar-kameez",
+    "name": "Mehrab Formal Navy Blue Shirt Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#000080",
+        "name": "Navy Blue"
+      }
+    ],
+    "description": "A navy blue shalwar kameez designed with a smart shirt collar. The deep blue shade and structured neckline make it suitable for both casual and semi-formal wear. Easy to dress up or keep simple.",
+    "images": [
+      "media/24-0.jpg",
+      "media/24-1.jpg",
+      "media/24-2.jpg",
+      "media/24-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-formal-black-shirt-collar-shalwar-kameez",
+    "name": "Mehrab Formal Black Shirt Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#26221f",
+        "name": "Charcoal"
+      }
+    ],
+    "description": "A classic black shalwar kameez with a proper shirt-style collar. The collar gives it a slightly sharper and more structured look while keeping the outfit traditional. A versatile choice for work, dinners and gatherings.",
+    "images": [
+      "media/25-0.jpg",
+      "media/25-1.jpg",
+      "media/25-2.jpg",
+      "media/25-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-classic-brown-sherwani-collar-shalwar-kameez",
+    "name": "Mehrab Classic Brown Sherwani Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#362511",
+        "name": "Brown"
+      }
+    ],
+    "description": "A deep brown shalwar kameez designed with a classic sherwani collar. The warm shade gives the outfit a different look while keeping it elegant and easy to wear. Great for dinners, family gatherings and semi-formal occasions.",
+    "images": [
+      "media/26-0.jpg",
+      "media/26-1.jpg",
+      "media/26-2.jpg",
+      "media/26-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-classic-grey-sherwani-collar-shalwar-kameez",
+    "name": "Mehrab Classic Grey Sherwani Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#808080",
+        "name": "Grey"
+      }
+    ],
+    "description": "A modern grey shalwar kameez with a neat sherwani collar. The soft grey shade gives it a subtle and versatile look that works well for both day and evening wear. Simple, comfortable and easy to carry.",
+    "images": [
+      "media/27-0.jpg",
+      "media/27-1.jpg",
+      "media/27-2.jpg",
+      "media/27-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-classic-white-sherwani-collar-shalwar-kameez",
+    "name": "Mehrab Classic White Sherwani Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#f8f6f0",
+        "name": "Pearl White"
+      }
+    ],
+    "description": "A clean white shalwar kameez with a traditional sherwani collar. Simple, fresh and easy to style for Jummah, Eid, family events or everyday wear. A wardrobe essential for men who prefer a classic look.",
+    "images": [
+      "media/28-0.jpg",
+      "media/28-1.jpg",
+      "media/28-2.jpg",
+      "media/28-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-classic-bottle-green-sherwani-collar-shalwar-kameez",
+    "name": "Mehrab Classic Bottle Green Sherwani Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#006a4e",
+        "name": "Green"
+      }
+    ],
+    "description": "A rich bottle green shalwar kameez with a simple sherwani collar. The color adds character while the clean design keeps the overall look balanced. Ideal for gatherings, dinners and festive wear.",
+    "images": [
+      "media/29-0.jpg",
+      "media/29-1.jpg",
+      "media/29-2.jpg",
+      "media/29-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-classic-navy-blue-sherwani-collar-shalwar-kameez",
+    "name": "Mehrab Classic Navy Blue Sherwani Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#000080",
+        "name": "Navy Blue"
+      }
+    ],
+    "description": "A smart navy blue shalwar kameez finished with a traditional sherwani collar. The deep blue shade gives it a polished look without being too formal. A good choice for both everyday wear and special occasions.",
+    "images": [
+      "media/30-0.jpg",
+      "media/30-1.jpg",
+      "media/30-2.jpg",
+      "media/30-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-classic-black-sherwani-collar-shalwar-kameez",
+    "name": "Mehrab Classic Black Sherwani Collar Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#26221f",
+        "name": "Charcoal"
+      }
+    ],
+    "description": "A classic black shalwar kameez with a clean sherwani collar and neat finishing. The simple design makes it easy to wear for dinners, gatherings, Jummah or semi-formal occasions. A timeless color that always looks smart.",
+    "images": [
+      "media/31-0.jpg",
+      "media/31-1.jpg",
+      "media/31-2.jpg",
+      "media/31-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-white-round-neck-shalwar-kameez",
+    "name": "Mehrab Essential White Round Neck Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#f8f6f0",
+        "name": "Pearl White"
+      }
+    ],
+    "description": "A fresh white shalwar kameez with a simple round neck and button detail. Clean and comfortable, it is an easy choice for Jummah, Eid, daytime events and regular wear.",
+    "images": [
+      "media/32-0.jpg",
+      "media/32-1.jpg",
+      "media/32-2.jpg",
+      "media/32-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-grey-round-neck-shalwar-kameez",
+    "name": "Mehrab Essential Grey Round Neck Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#ababab",
+        "name": "Grey"
+      }
+    ],
+    "description": "A light grey shalwar kameez with a simple round neck design. The neutral shade makes it easy to wear throughout the day and works well for both casual and slightly formal settings.",
+    "images": [
+      "media/33-0.jpg",
+      "media/33-1.jpg",
+      "media/33-2.jpg",
+      "media/33-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-bottle-green-round-neck-shalwar-kameez",
+    "name": "Mehrab Essential Bottle Green Round Neck Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#006a4e",
+        "name": "Bottle Green"
+      }
+    ],
+    "description": "A bottle green shalwar kameez with a clean round neckline. The rich green shade stands out without looking too loud, making it a good option for dinners, gatherings and festive wear.",
+    "images": [
+      "media/34-0.jpg",
+      "media/34-1.jpg",
+      "media/34-2.jpg",
+      "media/34-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-brown-round-neck-shalwar-kameez",
+    "name": "Mehrab Essential Brown Round Neck Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#362511",
+        "name": "Brown"
+      }
+    ],
+    "description": "A warm brown shalwar kameez finished with a clean round neckline. The simple design lets the color stand out and gives the outfit a smart but relaxed look. Suitable for everyday wear and evening gatherings.",
+    "images": [
+      "media/35-0.jpg",
+      "media/35-1.jpg",
+      "media/35-2.jpg",
+      "media/35-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-navy-blue-round-neck-shalwar-kameez",
+    "name": "Mehrab Essential Navy Blue Round Neck Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#022658",
+        "name": "Navy Blue"
+      }
+    ],
+    "description": "A navy blue shalwar kameez with a neat round neck design. The dark blue color keeps the outfit smart while the simple neckline gives it a relaxed feel. Easy to wear for both casual and semi-formal occasions.",
+    "images": [
+      "media/36-0.jpg",
+      "media/36-1.jpg",
+      "media/36-2.jpg",
+      "media/36-3.jpg"
+    ]
+  },
+  {
+    "slug": "mehrab-essential-black-round-neck-shalwar-kameez",
+    "name": "Mehrab Essential Black Round Neck Shalwar Kameez",
+    "price": 4750,
+    "fabric": "Wash & Wear",
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "inStock": true,
+    "isNew": false,
+    "collectionSlugs": [
+      "premium",
+      "wash-and-wear",
+      "ready-to-wear"
+    ],
+    "colors": [
+      {
+        "hex": "#26221f",
+        "name": "Charcoal"
+      }
+    ],
+    "description": "A simple black shalwar kameez with a clean round neckline and button placket. The minimal design gives it a modern and easy-going look. Perfect for everyday wear, gatherings and evening occasions.",
+    "images": [
+      "media/37-0.jpg",
+      "media/37-1.jpg",
+      "media/37-2.jpg",
+      "media/37-3.jpg"
+    ]
+  }
+]

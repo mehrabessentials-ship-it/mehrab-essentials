@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mehrab Essentials | Eastern Menswear</title>
+<meta name="description" content="Shop Mehrab shalwar kameez, unstitched fabrics and waistcoats.">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/campaigns.css">
+<script src="/intro.js"></script>
+<script defer src="catalog.js"></script>
+<script defer src="variant-groups.js"></script>
+<script defer src="shop.js"></script>
+<script defer src="/campaigns.js"></script>
+</head>
+<body>
+<div class="brand-loader" aria-hidden="true">
+  <div class="loader-mark"><span class="loader-arch"></span>MEHRAB</div>
+</div>
+<a class="skip" href="#shop">Skip to shop</a>
+<header class="masthead">
+  <nav class="shop-nav" aria-label="Main navigation">
+    <a href="#shop" data-category="ready">Ready to wear</a>
+    <a href="#shop" data-category="unstitched">Unstitched</a>
+    <a href="#shop" data-category="waistcoat">Waistcoats</a>
+  </nav>
+  <a class="brand" href="#" aria-label="Mehrab Essentials home"><img class="brand-logo" src="/media/mehrab-logo.png" alt="Mehrab Essentials" width="76" height="76"></a>
+  <div class="actions">
+    <button id="search-link">Search</button>
+    <button id="saved">Saved</button>
+    <button id="bag">Bag <span id="count">0</span></button>
+  </div>
+</header>
+<!-- ANNOUNCEMENT -->
+<!-- PROMO_BANNER -->
+<main>
+  <!-- HERO_START -->
+  <section class="hero-slider" aria-label="Homepage banners" aria-roledescription="carousel">
+  <div class="campaign hero-slide" role="group" aria-roledescription="slide" aria-label="Riwayat-e-Baaft">
+    <picture>
+      <source media="(max-width: 680px)" srcset="media/campaign-stone-mobile.webp">
+      <img src="media/campaign-stone.webp" alt="Two men in navy and off-white shalwar kameez walking down concrete steps" width="1536" height="1024" fetchpriority="high">
+    </picture>
+    <div class="campaign-copy">
+      <h1 id="campaign-title">Riwayat-e-Baaft</h1>
+      <p>Textured shalwar kameez in navy and off-white.</p>
+      <a href="#shop" data-category="riwayat">Shop the collection</a>
+    </div>
+  </div>
+  <div class="hero-slide hero-editorial hero-ready" role="group" aria-roledescription="slide" aria-label="Ready to wear" hidden>
+    <div class="hero-editorial-copy">
+      <h2>Ready to wear</h2>
+      <p>Stitched shalwar kameez for everyday wear.</p>
+      <a class="cta" href="#shop" data-category="ready">Shop stitched suits</a>
+    </div>
+    <div class="hero-editorial-photo"><img src="/media/24-0.jpg" alt="Navy shirt-collar suit" loading="lazy"></div>
+  </div>
+  <div class="hero-slide hero-editorial hero-charcoal" role="group" aria-roledescription="slide" aria-label="Charcoal" hidden>
+    <div class="hero-editorial-copy">
+      <h2>Charcoal</h2>
+      <p>One color, three collar styles.</p>
+      <a class="cta" href="/products/mehrab-formal-smoky-grey-sherwani-collar-shalwar-kameez">Explore the collars</a>
+    </div>
+    <div class="hero-editorial-photo"><img src="/media/3-0.webp" alt="Charcoal Sherwani collar suit" loading="lazy"></div>
+  </div>
+  <div class="hero-slide hero-editorial hero-waistcoat" role="group" aria-roledescription="slide" aria-label="Waistcoats" hidden>
+    <div class="hero-editorial-copy">
+      <h2>Waistcoats</h2>
+      <p>A tailored layer for special occasions.</p>
+      <a class="cta" href="#shop" data-category="waistcoat">Shop waistcoats</a>
+    </div>
+    <div class="hero-editorial-photo"><img src="/media/0-0.webp" alt="Rust brown waistcoat" loading="lazy"></div>
+  </div>
+  <!-- HERO_CONTROLS_START -->
+  <div class="hero-controls" aria-label="Choose homepage banner" hidden>
+    <button type="button" id="hero-prev" aria-label="Previous banner">‹</button>
+    <div id="hero-dots"></div>
+    <button type="button" id="hero-next" aria-label="Next banner">›</button>
+    <span id="hero-status" class="hero-visually-hidden" aria-live="polite"></span>
+  </div>
+  <!-- HERO_CONTROLS_END -->
+  </section>
+  <!-- HERO_END -->
+  <section class="edit wrap" aria-labelledby="edit-title">
+    <div class="edit-head">
+      <h2 id="edit-title">From the collection</h2>
+      <a href="#shop" class="text-link" data-category="riwayat">View all eight pieces</a>
+    </div>
+    <div class="products" id="featured-products"></div>
+  </section>
+  <section class="fabric-edit" aria-labelledby="fabric-title">
+    <img src="media/campaign-fabric.webp" alt="Off-white and navy woven fabrics draped over slate" width="1536" height="1024" loading="lazy">
+    <div>
+      <h2 id="fabric-title">Unstitched</h2>
+      <p>Fabric by the suit, ready for your tailor.</p>
+      <a href="#shop" data-category="unstitched">Shop unstitched</a>
+    </div>
+  </section>
+  <section class="shop wrap" id="shop" aria-labelledby="shop-heading">
+    <div class="section-head"><div><h2 id="shop-heading">Shop the collection</h2><p id="results" role="status"></p></div><label class="search"><span>Search products</span><input id="query" type="search" placeholder="Try navy or sherwani"></label></div>
+    <div class="filters"><div id="categories" class="categories" aria-label="Collection filters"></div><div class="selects"><select id="fabric" aria-label="Fabric"><option value="">All fabrics</option></select><select id="collar" aria-label="Collar style"><option value="">All collars</option><option>Shirt Collar</option><option>Sherwani Collar</option><option>Round Neck</option></select><select id="sort" aria-label="Sort products"><option value="">Featured</option><option value="low">Price, low to high</option><option value="high">Price, high to low</option></select></div></div>
+    <div id="products" class="products"></div>
+  </section>
+</main>
+<footer>
+  <a class="brand" href="#"><img class="brand-logo" src="/media/mehrab-logo.png" alt="Mehrab Essentials" width="76" height="76"></a>
+  <div class="foot-links"><a href="https://mehrabessentials.com/about">About Mehrab</a><a href="https://mehrabessentials.com/size-guide">Size guide</a><a href="https://mehrabessentials.com/contact">Contact</a><a href="https://www.instagram.com/mehrabessentials/">Instagram</a></div>
+  <p>Delivery across Pakistan · Cash on delivery</p>
+<p class="footer-legal"><a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a></p>
+</footer>
+<!-- PROMO_DIALOG -->
+<dialog id="panel"><div class="dialog-top"><button id="close" aria-label="Close">×</button></div><div id="panel-content"></div></dialog><div id="toast" role="status"></div>
+</body></html>
