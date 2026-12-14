@@ -6,6 +6,7 @@
   <title>Mehrab Admin</title>
   <link rel="stylesheet" href="/admin.css">
   <link rel="stylesheet" href="/cloud-admin.css">
+  <script defer src="/reports.js"></script>
   <script type="module" src="/cloud-admin.js"></script>
 </head>
 <body>
@@ -26,6 +27,10 @@
       <p>Store admin</p>
       <nav aria-label="Admin sections">
         <a href="#orders" data-view="orders">Orders</a>
+        <a href="#sales-log" data-view="sales-log">Sales Log</a>
+        <a href="#expenses" data-view="expenses">Expenses</a>
+        <a href="#reports" data-view="reports">Reports</a>
+        <a href="#products" data-view="products">Products</a>
         <a href="#inventory" data-view="inventory">Inventory</a>
         <a href="#settings" data-view="settings">Store settings</a>
         <a href="#messaging" data-view="messaging">Messaging</a>
@@ -100,6 +105,72 @@
           <label>City fees (one per line, e.g. Karachi=250) <textarea name="cities" rows="4"></textarea></label>
           <label>Free delivery above this subtotal (PKR, 0 disables) <input name="threshold" type="number" min="0" max="1000000" required></label>
           <button>Save delivery rules</button>
+        </form>
+      </section>
+      <div data-panel="reports" hidden>
+      <p class="muted" id="report-source" role="status">Loading report data…</p>
+      <section class="workspace">
+        <form id="report-form" data-load="on-demand" class="report-filters">
+          <label>Data<select id="report-data"><option value="sales">Sales and orders</option><option value="expenses">Expenses</option></select></label>
+          <label>Group by<select id="report-group"></select></label>
+          <label>Measure<select id="report-metric"></select></label>
+          <label>Chart<select id="report-chart"><option value="bar">Column</option><option value="horizontal">Horizontal bar</option><option value="line">Line</option><option value="doughnut">Doughnut</option><option value="table">Table only</option></select></label>
+          <label>From<input id="report-from" type="date"></label>
+          <label>To<input id="report-to" type="date"></label>
+          <label class="sales-filter">Customer<select id="report-customer"></select></label>
+          <label class="sales-filter">Suit<select id="report-suit"></select></label>
+          <label class="sales-filter">Order status<select id="report-status"></select></label>
+          <label class="sales-filter">Payment status<select id="report-payment"></select></label>
+          <label class="sales-filter">Order source<select id="report-origin"></select></label>
+          <label class="expense-filter" hidden>Expense category<select id="report-category"></select></label>
+        </form>
+      </section>
+      <section class="workspace">
+        <div class="section-title">
+          <div><h2 id="report-title">Monthly sales</h2><p class="muted" id="report-summary" role="status"></p></div>
+          <div class="export-actions"><button id="report-csv" disabled>Export CSV</button><button id="report-png" disabled>Save chart PNG</button></div>
+        </div>
+        <div id="report-canvas"><canvas id="chart" width="1100" height="490" role="img" aria-labelledby="report-title report-summary"></canvas></div>
+        <div class="table-scroll"><table id="report-table"><thead><tr><th scope="col">Group</th><th scope="col">Value</th></tr></thead><tbody></tbody></table></div>
+        <p class="muted" id="report-note"></p>
+      </section>
+      </div>
+      <section data-panel="sales-log" hidden>
+        <h2>Historical sales</h2>
+        <form id="sales-import">
+          <label>Sales Log CSV <input type="file" accept=".csv,text/csv" required></label>
+          <a id="sales-template" download="mehrab-sales-log.csv">Download CSV template</a>
+          <button>Import sales</button>
+        </form>
+        <div class="cloud-table-scroll"><table>
+          <thead><tr><th>Date</th><th>Order</th><th>Customer</th><th>Suit</th><th>Units</th><th>Sales</th></tr></thead>
+          <tbody id="sales-rows"></tbody>
+        </table></div>
+      </section>
+      <section data-panel="expenses" hidden>
+        <h2>Record an expense</h2>
+        <form id="expense-form">
+          <label>Date <input type="date" name="date" required></label>
+          <label>Vendor or expense <input name="vendor" maxlength="150" required></label>
+          <label>Category <input name="category" maxlength="150" required></label>
+          <label>Type <input name="type" maxlength="150"></label>
+          <label>Amount (PKR) <input name="amount" type="number" min="1" max="100000000" required></label>
+          <button>Add expense</button>
+        </form>
+        <div class="cloud-table-scroll"><table>
+          <thead><tr><th>Date</th><th>Vendor</th><th>Category</th><th>Type</th><th>Amount</th></tr></thead>
+          <tbody id="expense-rows"></tbody>
+        </table></div>
+      </section>
+      <section data-panel="products" hidden>
+        <h2>Product pricing and availability</h2>
+        <form id="product-form">
+          <label>Product <select name="slug" required></select></label>
+          <label>Price (PKR) <input name="price" type="number" min="1" max="1000000" required></label>
+          <label>Product discount (%) <input name="rate" type="number" min="0" max="100" step="0.01"></label>
+          <small>Leave blank to use the storewide discount. Enter 0 to exclude this product from the sale.</small>
+          <label><input type="checkbox" name="available"> Available for purchase</label>
+          <button>Save product</button>
         </form>
       </section>
       <section data-panel="settings" aria-labelledby="discount-title" hidden>

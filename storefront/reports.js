@@ -11,6 +11,7 @@ const salesMetrics = {units:'Quantity sold', orders:'Unique orders', sales:'Item
 const expenseMetrics = {amount:'Expense amount', count:'Expense entries'};
 let dataset;
 let reportRows = [];
+let reportRequest = 0;
 
 function normalized(value) {
   return String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
@@ -184,7 +185,7 @@ function render() {
   const notes = [];
   if (drawn && reportRows.length > limit) notes.push(`Chart shows the first ${limit} groups. Table and CSV include all groups.`);
   if (!compatible) notes.push('Doughnut charts require non-negative values and at least one positive value.');
-  if (sales) notes.push('Cancelled orders are excluded unless selected. Amounts use recorded sheet values. Blank fees, discounts and receipts count as zero.');
+  if (sales) notes.push('Cancelled orders are excluded unless selected. Amounts use recorded order and sales values. Blank fees, discounts and receipts count as zero.');
   if (metric === 'orders') notes.push('An order with multiple suits can count in several groups. The report total counts each order once.');
   control('note').textContent = notes.join(' ');
   control('canvas').hidden = !drawn;
@@ -203,11 +204,14 @@ function render() {
 }
 
 async function start() {
+  const request = ++reportRequest;
   try {
     const response = await fetch('/admin/reports/data', {headers:{Accept:'application/json'}});
     if (!response.ok || response.redirected) throw Error();
-    dataset = await response.json();
-    control('source').textContent = 'Local storefront and Control Center snapshot' + (dataset.snapshotDate ? ' · ' + dataset.snapshotDate : '');
+    const data = await response.json();
+    if (request !== reportRequest) return;
+    dataset = data;
+    control('source').textContent = (dataset.sourceLabel || 'Local storefront and Control Center snapshot') + (dataset.snapshotDate ? ' · ' + dataset.snapshotDate : '');
     for (const [key, property, label] of [['customer','customer','All customers'],['suit','suit','All suits'],
       ['status','status','All active statuses'],['payment','payment','All payments'],['origin','source','All sources']]) {
       filterOptions(key,dataset.sales,property,label);
@@ -215,13 +219,34 @@ async function start() {
     filterOptions('category',dataset.expenses,'category','All categories');
     updateMode();
     render();
-    form.addEventListener('submit', event=>event.preventDefault());
-    form.addEventListener('change', event=>{
+    form.onsubmit = event => event.preventDefault();
+    form.onchange = event => {
       if (event.target === control('data')) updateMode();
       render();
-    });
+    };
   } catch {
+    if (request !== reportRequest) return;
     control('source').textContent = 'Unable to load reports. Sign in again and reopen Reports.';
   }
 }
-start();
+if (form.dataset.load === 'on-demand') {
+  window.addEventListener('mehrab:load-reports', start);
+  window.addEventListener('mehrab:clear-reports', () => {
+    reportRequest++;
+    dataset = undefined;
+    reportRows = [];
+    form.onchange = null;
+    for (const field of form.querySelectorAll('select')) field.replaceChildren(...(field.id === 'report-data' ||
+      field.id === 'report-chart' ? [...field.options] : []));
+    for (const key of ['source', 'summary', 'note']) control(key).textContent = '';
+    control('table').tBodies[0].replaceChildren();
+    control('canvas').hidden = true;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const key of ['csv', 'png']) {
+      control(key).disabled = true;
+      control(key).onclick = null;
+    }
+  });
+} else {
+  start();
+}

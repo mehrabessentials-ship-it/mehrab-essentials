@@ -1,3 +1,5 @@
+import { setupExtras } from "./cloud-admin-extras.js";
+
 const find = id => document.getElementById(id);
 const login = find("login-form");
 const stockForm = find("stock-form");
@@ -60,6 +62,8 @@ function notice(message) {
   find("notice").textContent = message;
 }
 
+const extras = setupExtras({ find, api, notice, withFeedback, addRow, money });
+
 function showView() {
   const links = [...document.querySelectorAll("[data-view]")];
   const active = links.find(link => link.hash === location.hash) || links[0];
@@ -71,6 +75,7 @@ function showView() {
     panel.hidden = panel.dataset.panel !== active.dataset.view;
   }
   find("page-title").textContent = active.textContent;
+  if (csrf) extras.load(active.dataset.view).catch(error => notice(error.message));
 }
 
 window.addEventListener("hashchange", showView);
@@ -84,6 +89,7 @@ function viewOwner(signedIn) {
   find("owner").hidden = !signedIn;
   if (!signedIn) {
     csrf = "";
+    extras.clear();
     selectedOrder = undefined;
     orderList = [];
     find("order-search").value = "";
@@ -294,7 +300,8 @@ mapping.addEventListener("submit", event => {
 find("refresh").addEventListener("click", event => withFeedback(event.currentTarget, async () => {
   stockForm.hidden = true;
   await refresh();
-  notice("Inventory and orders refreshed.");
+  showView();
+  notice("Admin refreshed.");
 }));
 find("logout").addEventListener("click", event => withFeedback(event.currentTarget, async () => {
   await api("/admin/logout", {});

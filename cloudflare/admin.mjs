@@ -1,3 +1,5 @@
+import { reportingAdmin } from "./admin-reports.mjs";
+import { productAdmin } from "./admin-products.mjs";
 import { orderAdmin } from "./admin-orders.mjs";
 import { InputError, json, readJson, token } from "./checkout.mjs";
 
@@ -65,6 +67,10 @@ export async function admin(request, env, path) {
     return json({ products: results.map(row => ({ slug: row.slug, name: row.name,
       sizes: JSON.parse(row.sizes), collectionSlugs: row.data ? JSON.parse(row.data).collectionSlugs : [] })) });
   }
+  const reportResponse = await reportingAdmin(request, db, path);
+  if (reportResponse) return reportResponse;
+  const productResponse = await productAdmin(request, db, path);
+  if (productResponse) return productResponse;
   const orderResponse = await orderAdmin(request, db, path);
   if (orderResponse) return orderResponse;
   if (path === "/admin/stock" && request.method === "GET") {
