@@ -57,6 +57,13 @@ export async function admin(request, env, path) {
     await db.prepare("DELETE FROM sessions WHERE digest=?").bind(session.digest).run();
     return json({ signedOut: true }, 200, { "Set-Cookie": `${cookie}=; Path=/admin; Secure; HttpOnly; SameSite=Strict; Max-Age=0` });
   }
+  if (path === "/admin/session" && request.method === "GET") return json({ csrf: session.csrf });
+  if (path === "/admin/catalog" && request.method === "GET") {
+    const { results } = await db.prepare(`SELECT p.slug,p.name,p.sizes,d.data FROM products p
+      LEFT JOIN product_details d ON d.slug=p.slug ORDER BY p.name`).all();
+    return json({ products: results.map(row => ({ slug: row.slug, name: row.name,
+      sizes: JSON.parse(row.sizes), collectionSlugs: row.data ? JSON.parse(row.data).collectionSlugs : [] })) });
+  }
   if (path === "/admin/orders" && request.method === "GET") {
     const { results } = await db.prepare(
       "SELECT id, created, status, subtotal, delivery_fee FROM orders ORDER BY created DESC LIMIT 100",

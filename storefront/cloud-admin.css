@@ -1,0 +1,8 @@
+.cloud-admin-header, .cloud-admin { width: min(100% - 2rem, 960px); margin-inline: auto; }
+.cloud-admin section { background: #fff; border: 1px solid #dedbd2; padding: 1.25rem; margin-block: 1.25rem; }
+.cloud-admin table { width: 100%; }
+.cloud-admin form { margin-block: 1rem; }
+.cloud-admin summary { cursor: pointer; margin-top: 1rem; }
+.cloud-admin-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+.cloud-table-scroll { overflow-x: auto; }
+.cloud-admin [hidden] { display: none !important; }

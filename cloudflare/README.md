@@ -18,6 +18,11 @@ discounts and stock. The database ID is for local development. The Worker
 configuration disables public preview URLs. A dedicated remote D1 database
 and its real binding are needed for a hosted preview.
 
+## Admin preview
+
+Open `/admin` to sign in as owner, view recent orders, map product sizes to
+stock pools and adjust quantities. The admin frontend uses the APIs below.
+
 ## Checkout and owner APIs
 
 For local admin testing, put a password of at least 16 characters in
@@ -41,7 +46,7 @@ quantity limit. Configure mappings before accepting live orders.
 
 ## Before a store cutover
 
-Connect the graphical admin to the APIs. Port the remaining owner features
+Port the remaining owner features
 including status changes, product editing, promotions and notification flows.
 Test the complete checkout and admin experience in a hosted preview before
 any DNS change.

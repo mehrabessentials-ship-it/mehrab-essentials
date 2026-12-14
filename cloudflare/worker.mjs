@@ -100,6 +100,9 @@ export default {
         if (row) return await template(env, request, "/product.html", "__PRODUCT_NAME__", row.name);
         return json({ error: "Product not found." }, 404);
       }
+      if (path === "/admin" && request.method === "GET" && env.ASSETS) {
+        return await template(env, request, "/cloud-admin.html", "__UNUSED__", "");
+      }
       if (path.startsWith("/admin/")) return await admin(request, env, path);
       if (request.method === "GET" && env.ASSETS) {
         return env.ASSETS.fetch(path === "/" ? new URL("/index.html", request.url) : request);

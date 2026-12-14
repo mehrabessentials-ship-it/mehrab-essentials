@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mehrab Admin</title>
+  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/cloud-admin.css">
+  <script type="module" src="/cloud-admin.js"></script>
+</head>
+<body>
+<header class="cloud-admin-header"><a href="/">Mehrab storefront</a><h1>Store admin</h1></header>
+<main class="cloud-admin">
+  <p id="notice" role="status" aria-live="polite"></p>
+  <section id="login" aria-labelledby="login-title">
+    <h2 id="login-title">Owner sign-in</h2>
+    <form id="login-form" method="post" action="/admin/login">
+      <label>Username <input name="username" value="owner" autocomplete="username" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+      <button>Sign in</button>
+    </form>
+  </section>
+  <div id="owner" hidden>
+    <div class="cloud-admin-actions">
+      <button id="refresh" type="button">Refresh</button>
+      <button id="logout" type="button">Sign out</button>
+    </div>
+    <section aria-labelledby="stock-title">
+      <h2 id="stock-title">Stock pools</h2>
+      <table>
+        <thead><tr><th scope="col">Pool</th><th scope="col">Quantity</th><th scope="col">Action</th></tr></thead>
+        <tbody id="stock-rows"></tbody>
+      </table>
+      <form id="stock-form" method="post" action="/admin/stock" hidden>
+        <h3 id="stock-form-title">Adjust stock</h3>
+        <input type="hidden" name="pool">
+        <input type="hidden" name="before">
+        <label>New quantity <input name="quantity" type="number" step="1" min="0" max="100000" required></label>
+        <label>Reason <input name="reason" maxlength="250" required></label>
+        <button>Save stock</button>
+      </form>
+      <details>
+        <summary>Link a product size to a stock pool</summary>
+        <form id="mapping-form" method="post" action="/admin/stock/mapping">
+          <label>Product <select name="slug" required></select></label>
+          <label>Size <select name="size" required></select></label>
+          <label>Pool name <input name="pool" maxlength="100" required></label>
+          <button>Link size</button>
+        </form>
+      </details>
+    </section>
+    <section aria-labelledby="orders-title">
+      <h2 id="orders-title">Recent orders</h2>
+      <div class="cloud-table-scroll">
+        <table>
+          <thead><tr><th scope="col">Order</th><th scope="col">Placed</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead>
+          <tbody id="order-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
