@@ -9,7 +9,7 @@
   <script type="module" src="/cloud-admin.js"></script>
 </head>
 <body>
-<header class="cloud-admin-header"><a href="/">Mehrab storefront</a><h1>Store admin</h1></header>
+<header id="login-header" class="cloud-admin-header"><a href="/">Mehrab storefront</a><h1>Store admin</h1></header>
 <main class="cloud-admin">
   <p id="notice" role="status" aria-live="polite"></p>
   <section id="login" aria-labelledby="login-title">
@@ -25,18 +25,20 @@
       <a class="admin-brand" href="/admin">MEHRAB</a>
       <p>Store admin</p>
       <nav aria-label="Admin sections">
-        <a href="#orders-title">Orders</a>
-        <a href="#stock-title">Inventory</a>
-        <a href="#settings-title">Store settings</a>
-        <a class="leave" href="/">Open storefront</a>
+        <a href="#orders" data-view="orders">Orders</a>
+        <a href="#inventory" data-view="inventory">Inventory</a>
+        <a href="#settings" data-view="settings">Store settings</a>
+        <a href="#messaging" data-view="messaging">Messaging</a>
       </nav>
+      <a class="leave" href="/">Open storefront</a>
+      <button id="logout" type="button">Sign out</button>
     </aside>
     <div class="admin-content">
-    <div class="cloud-admin-actions">
-      <button id="refresh" type="button">Refresh</button>
-      <button id="logout" type="button">Sign out</button>
-    </div>
-    <section aria-labelledby="stock-title">
+      <div class="cloud-admin-actions">
+        <h1 id="page-title">Orders</h1>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+    <section data-panel="inventory" aria-labelledby="stock-title" hidden>
       <h2 id="stock-title">Stock pools</h2>
       <table>
         <thead><tr><th scope="col">Pool</th><th scope="col">Quantity</th><th scope="col">Action</th></tr></thead>
@@ -60,11 +62,18 @@
         </form>
       </details>
     </section>
-    <section aria-labelledby="orders-title">
-      <h2 id="orders-title">Recent orders</h2>
+    <div class="cloud-metrics" data-panel="orders">
+      <div>Storefront orders <strong id="order-count">0</strong></div>
+      <div>To fulfil <strong id="pending-count">0</strong></div>
+    </div>
+    <section data-panel="orders" aria-labelledby="orders-title">
+      <div class="cloud-admin-actions">
+        <h2 id="orders-title">Storefront orders</h2>
+        <label>Search orders <input id="order-search" type="search" placeholder="Order ID, customer or status"></label>
+      </div>
       <div class="cloud-table-scroll">
         <table>
-          <thead><tr><th scope="col">Order</th><th scope="col">Placed</th><th scope="col">Status</th><th scope="col">Total</th><th scope="col">Action</th></tr></thead>
+          <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Payment</th><th scope="col">Total</th><th scope="col">Action</th></tr></thead>
           <tbody id="order-rows"></tbody>
         </table>
       </div>
@@ -83,17 +92,25 @@
         <a id="order-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Open in WhatsApp</a>
       </form>
     </section>
-      <section aria-labelledby="settings-title">
-        <h2 id="settings-title">Store settings</h2>
+      <section data-panel="orders" aria-labelledby="settings-title">
+        <h2 id="settings-title">Checkout settings</h2>
         <form id="fee-settings">
           <label>Default delivery fee (PKR) <input name="value" type="number" min="0" max="1000000" required></label>
           <small>Enter 0 for free default delivery. Individual order fees can be edited in Orders.</small>
-          <button>Save default fee</button>
+          <label>City fees (one per line, e.g. Karachi=250) <textarea name="cities" rows="4"></textarea></label>
+          <label>Free delivery above this subtotal (PKR, 0 disables) <input name="threshold" type="number" min="0" max="1000000" required></label>
+          <button>Save delivery rules</button>
         </form>
+      </section>
+      <section data-panel="settings" aria-labelledby="discount-title" hidden>
+        <h2 id="discount-title">Discounts</h2>
         <form id="discount-settings">
           <label>Storewide discount (%) <input name="value" type="number" min="0" max="100" step="0.01" required></label>
           <button>Save discount</button>
         </form>
+      </section>
+      <section data-panel="messaging" aria-labelledby="messaging-title" hidden>
+        <h2 id="messaging-title">WhatsApp message template</h2>
         <form id="whatsapp-settings">
           <label>WhatsApp message <textarea name="value" rows="12" maxlength="2000" required></textarea></label>
           <small id="whatsapp-placeholders"></small>

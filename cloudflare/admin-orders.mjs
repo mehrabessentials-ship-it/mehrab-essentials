@@ -35,15 +35,38 @@ function validAmount(value) {
 
 export async function orderAdmin(request, db, path) {
   if (path === "/admin/settings" && request.method === "GET") {
-    const [template, fee, rate] = await Promise.all([
+    const [template, fee, rate, cities, threshold] = await Promise.all([
       setting(db, templateKey, defaultTemplate), setting(db, "delivery_fee", "0"),
-      setting(db, "store_discount", "0"),
+      setting(db, "store_discount", "0"), setting(db, "city_fees", "{}"),
+      setting(db, "free_threshold", "0"),
     ]);
-    return json({ template, fee: Number(fee), rate: Number(rate) / 100, placeholders });
+    return json({ template, fee: Number(fee), rate: Number(rate) / 100, cities: JSON.parse(cities), threshold: Number(threshold), placeholders });
   }
 
   if (path === "/admin/settings" && request.method === "POST") {
     const { key, value } = await readJson(request);
+    if (key === "delivery_rules") {
+      if (!value || !validAmount(value.fee) || !validAmount(value.threshold) ||
+          typeof value.cities !== "string" || value.cities.length > 4000) {
+        throw new InputError("Check the delivery fee, cities and free-delivery subtotal.");
+      }
+      const cities = new Map();
+      for (const line of value.cities.split(/\r?\n/).map(line => line.trim()).filter(Boolean)) {
+        const match = /^([^=]{1,100})=(\d{1,7})$/.exec(line);
+        const city = match?.[1].trim().toLowerCase();
+        if (!city || !validAmount(Number(match[2])) || cities.has(city)) {
+          throw new InputError("Enter each city once, using the format Karachi=250.");
+        }
+        cities.set(city, Number(match[2]));
+      }
+      await db.batch(Object.entries({
+        delivery_fee: value.fee, city_fees: JSON.stringify(Object.fromEntries(cities)),
+        free_threshold: value.threshold,
+      }).map(([name, entry]) => db.prepare(
+        "INSERT INTO config(key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+      ).bind(name, String(entry))));
+      return json({ saved: true });
+    }
     if (key === templateKey && typeof value === "string" && value.trim() && value.length <= 2000) {
       const remaining = value.replace(/\{([a-z_]+)\}/g, (match, field) =>
         placeholders.includes(field) ? "" : match);
@@ -60,7 +83,9 @@ export async function orderAdmin(request, db, path) {
     const { results } = await db.prepare(`SELECT id, created, status, subtotal, delivery_fee, revision,
       customer, phone, address, city, email, tracking_number, tentative_delivery_date, courier, payment,
       paid, lines FROM orders ORDER BY created DESC LIMIT 100`).all();
-    return json({ orders: results });
+    const counts = await db.prepare(`SELECT COUNT(*) AS total,
+      COUNT(CASE WHEN status NOT IN ('Delivered', 'Cancelled') THEN 1 END) AS pending FROM orders`).first();
+    return json({ orders: results, ...counts });
   }
 
   if (path === "/admin/orders" && request.method === "POST") {

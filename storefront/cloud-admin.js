@@ -5,9 +5,9 @@ const mapping = find("mapping-form");
 let csrf = "";
 let products = [];
 let selectedOrder;
+let orderList = [];
 const orderForm = find("order-form");
 const settingForms = [
-  ["fee-settings", "delivery_fee", Number],
   ["discount-settings", "store_discount", value => Math.round(Number(value) * 100)],
   ["whatsapp-settings", "whatsapp_draft_template", value => value.trim()],
 ];
@@ -60,12 +60,33 @@ function notice(message) {
   find("notice").textContent = message;
 }
 
+function showView() {
+  const links = [...document.querySelectorAll("[data-view]")];
+  const active = links.find(link => link.hash === location.hash) || links[0];
+  for (const link of links) {
+    if (link === active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  for (const panel of document.querySelectorAll("[data-panel]")) {
+    panel.hidden = panel.dataset.panel !== active.dataset.view;
+  }
+  find("page-title").textContent = active.textContent;
+}
+
+window.addEventListener("hashchange", showView);
+find("order-search").addEventListener("input", renderOrders);
+
 function viewOwner(signedIn) {
+  document.body.classList.toggle("admin-signed-in", signedIn);
+  find("login-header").hidden = signedIn;
+  if (signedIn) showView();
   find("login").hidden = signedIn;
   find("owner").hidden = !signedIn;
   if (!signedIn) {
     csrf = "";
     selectedOrder = undefined;
+    orderList = [];
+    find("order-search").value = "";
     orderForm.hidden = true;
     orderForm.reset();
     find("order-customer").replaceChildren();
@@ -130,6 +151,30 @@ function setSizes() {
     option(size === "-" ? "One size / unstitched" : size, size)));
 }
 
+function renderOrders() {
+  const rows = find("order-rows");
+  rows.replaceChildren();
+  const query = find("order-search").value.trim().toLowerCase();
+  const matches = orderList.filter(order => [order.id, order.customer, order.status, order.payment]
+    .some(value => (value ?? "").toLowerCase().includes(query)));
+  for (const order of matches) {
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Open";
+    edit.setAttribute("aria-label", `Open order ${order.id}`);
+    edit.addEventListener("click", () => {
+      chooseOrder(order);
+      orderForm.elements.status.focus();
+    });
+    const status = document.createElement("span");
+    status.className = "cloud-status";
+    status.textContent = order.status;
+    addRow(rows, [order.id, order.customer, status, order.payment, money(order.subtotal + order.delivery_fee), edit]);
+  }
+  if (!matches.length) addRow(rows, [query ? "No matching orders" : "No orders yet", "", "", "", "", ""]);
+
+}
+
 async function refresh() {
   const [inventory, orders, catalog, settings] = await Promise.all([
     api("/admin/stock"), api("/admin/orders"), api("/admin/catalog"), api("/admin/settings"),
@@ -146,22 +191,15 @@ async function refresh() {
   }
   if (!inventory.pools.length) addRow(stock, ["No stock pools yet", "", ""]);
 
-  const rows = find("order-rows");
-  rows.replaceChildren();
-  for (const order of orders.orders) {
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.textContent = "Open";
-    edit.setAttribute("aria-label", `Open order ${order.id}`);
-    edit.addEventListener("click", () => {
-      chooseOrder(order);
-      orderForm.elements.status.focus();
-    });
-    addRow(rows, [order.id, pakistanTime(order.created), order.status, money(order.subtotal + order.delivery_fee), edit]);
-  }
-  if (!orders.orders.length) addRow(rows, ["No orders yet", "", "", "", ""]);
+  orderList = orders.orders;
+  find("order-count").textContent = orders.total;
+  find("pending-count").textContent = orders.pending;
+  renderOrders();
 
-  find("fee-settings").elements.value.value = settings.fee;
+  const delivery = find("fee-settings").elements;
+  delivery.value.value = settings.fee;
+  delivery.threshold.value = settings.threshold;
+  delivery.cities.value = Object.entries(settings.cities).map(([city, fee]) => `${city}=${fee}`).join("\n");
   find("discount-settings").elements.value.value = settings.rate;
   find("whatsapp-settings").elements.value.value = settings.template;
   find("whatsapp-placeholders").textContent = settings.placeholders.map(field => `{${field}}`).join(" ");
@@ -192,6 +230,18 @@ orderForm.addEventListener("submit", event => {
       paid: Number(fields.paid), delivery_fee: Number(fields.delivery_fee) });
     await refresh();
     notice("Order saved.");
+  });
+});
+
+find("fee-settings").addEventListener("submit", event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  withFeedback(form.querySelector("button"), async () => {
+    const { value, cities, threshold } = Object.fromEntries(new FormData(form));
+    await api("/admin/settings", {
+      key: "delivery_rules", value: { fee: Number(value), cities, threshold: Number(threshold) },
+    });
+    notice("Delivery rules saved.");
   });
 });
 
