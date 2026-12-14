@@ -20,7 +20,18 @@
       <button>Sign in</button>
     </form>
   </section>
-  <div id="owner" hidden>
+  <div id="owner" class="admin-shell" hidden>
+    <aside class="admin-side">
+      <a class="admin-brand" href="/admin">MEHRAB</a>
+      <p>Store admin</p>
+      <nav aria-label="Admin sections">
+        <a href="#orders-title">Orders</a>
+        <a href="#stock-title">Inventory</a>
+        <a href="#settings-title">Store settings</a>
+        <a class="leave" href="/">Open storefront</a>
+      </nav>
+    </aside>
+    <div class="admin-content">
     <div class="cloud-admin-actions">
       <button id="refresh" type="button">Refresh</button>
       <button id="logout" type="button">Sign out</button>
@@ -53,11 +64,43 @@
       <h2 id="orders-title">Recent orders</h2>
       <div class="cloud-table-scroll">
         <table>
-          <thead><tr><th scope="col">Order</th><th scope="col">Placed</th><th scope="col">Status</th><th scope="col">Total</th></tr></thead>
+          <thead><tr><th scope="col">Order</th><th scope="col">Placed</th><th scope="col">Status</th><th scope="col">Total</th><th scope="col">Action</th></tr></thead>
           <tbody id="order-rows"></tbody>
         </table>
       </div>
+      <form id="order-form" hidden>
+        <h3 id="order-form-title">Edit order</h3>
+        <p id="order-customer"></p>
+        <ul id="order-items"></ul>
+        <label>Status <select name="status"><option>New</option><option>Confirmed</option><option>Packed</option><option>Dispatched</option><option>Delivered</option><option>Cancelled</option></select></label>
+        <label>Payment <select name="payment"><option>Pending</option><option>Paid</option><option>Refunded</option></select></label>
+        <label>Amount paid (PKR) <input name="paid" type="number" min="0" max="1000000" required></label>
+        <label>Delivery fee (PKR) <input name="delivery_fee" type="number" min="0" max="1000000" required></label>
+        <label>Tentative delivery date <input name="tentative_delivery_date" type="date"></label>
+        <label>Courier <input name="courier" maxlength="100"></label>
+        <label>Tracking number <input name="tracking_number" maxlength="100"></label>
+        <button>Save order</button>
+        <a id="order-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Open in WhatsApp</a>
+      </form>
     </section>
+      <section aria-labelledby="settings-title">
+        <h2 id="settings-title">Store settings</h2>
+        <form id="fee-settings">
+          <label>Default delivery fee (PKR) <input name="value" type="number" min="0" max="1000000" required></label>
+          <small>Enter 0 for free default delivery. Individual order fees can be edited in Orders.</small>
+          <button>Save default fee</button>
+        </form>
+        <form id="discount-settings">
+          <label>Storewide discount (%) <input name="value" type="number" min="0" max="100" step="0.01" required></label>
+          <button>Save discount</button>
+        </form>
+        <form id="whatsapp-settings">
+          <label>WhatsApp message <textarea name="value" rows="12" maxlength="2000" required></textarea></label>
+          <small id="whatsapp-placeholders"></small>
+          <button>Save WhatsApp message</button>
+        </form>
+      </section>
+    </div>
   </div>
 </main>
 </body>

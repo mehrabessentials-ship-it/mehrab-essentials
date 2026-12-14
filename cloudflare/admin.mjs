@@ -1,3 +1,4 @@
+import { orderAdmin } from "./admin-orders.mjs";
 import { InputError, json, readJson, token } from "./checkout.mjs";
 
 const encoder = new TextEncoder();
@@ -64,12 +65,8 @@ export async function admin(request, env, path) {
     return json({ products: results.map(row => ({ slug: row.slug, name: row.name,
       sizes: JSON.parse(row.sizes), collectionSlugs: row.data ? JSON.parse(row.data).collectionSlugs : [] })) });
   }
-  if (path === "/admin/orders" && request.method === "GET") {
-    const { results } = await db.prepare(
-      "SELECT id, created, status, subtotal, delivery_fee FROM orders ORDER BY created DESC LIMIT 100",
-    ).all();
-    return json({ orders: results });
-  }
+  const orderResponse = await orderAdmin(request, db, path);
+  if (orderResponse) return orderResponse;
   if (path === "/admin/stock" && request.method === "GET") {
     const { results } = await db.prepare("SELECT name, quantity FROM stock_pools ORDER BY name").all();
     return json({ pools: results });

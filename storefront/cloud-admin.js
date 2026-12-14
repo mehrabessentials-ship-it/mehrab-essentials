@@ -4,6 +4,57 @@ const stockForm = find("stock-form");
 const mapping = find("mapping-form");
 let csrf = "";
 let products = [];
+let selectedOrder;
+const orderForm = find("order-form");
+const settingForms = [
+  ["fee-settings", "delivery_fee", Number],
+  ["discount-settings", "store_discount", value => Math.round(Number(value) * 100)],
+  ["whatsapp-settings", "whatsapp_draft_template", value => value.trim()],
+];
+
+function pakistanTime(value) {
+  return new Date(value).toLocaleString("en-PK", { timeZone: "Asia/Karachi" });
+}
+
+function money(value) {
+  return `PKR ${Number(value).toLocaleString("en-PK")}`;
+}
+
+function chooseOrder(order) {
+  selectedOrder = order;
+  find("order-form-title").textContent = `Edit ${order.id}`;
+  find("order-customer").textContent = [order.customer, order.phone, order.email, order.address, order.city]
+    .filter(Boolean).join(" · ");
+  const lines = JSON.parse(order.lines);
+  find("order-items").replaceChildren(...lines.map(line => {
+    const item = document.createElement("li");
+    item.textContent = `${line.name || line.slug} · ${line.size || "One size"} · × ${line.qty}`;
+    return item;
+  }));
+  for (const field of orderForm.elements) {
+    if (field.name) field.value = order[field.name];
+  }
+  const link = find("order-whatsapp");
+  let phone = order.phone.replace(/\D/g, "");
+  if (phone.startsWith("00")) phone = phone.slice(2);
+  if (/^03\d{9}$/.test(phone)) phone = "92" + phone.slice(1);
+  link.hidden = !/^[1-9]\d{7,14}$/.test(phone);
+  if (!link.hidden) {
+    const values = {
+      customer: order.customer, order_number: order.id, status: order.status,
+      subtotal: money(order.subtotal), delivery_fee: money(order.delivery_fee),
+      total: money(order.subtotal + order.delivery_fee), order_datetime: pakistanTime(order.created),
+      delivery_address: [order.address, order.city].filter(Boolean).join(", "),
+      delivery_date: order.tentative_delivery_date || "To be confirmed",
+      tracking: order.tracking_number ? [order.courier, order.tracking_number].filter(Boolean).join(" · ") : "",
+    };
+    const template = find("whatsapp-settings").elements.value.value;
+    const message = template.replace(/\{([a-z_]+)\}/g, (match, key) => values[key] ?? match);
+    link.href = `https://wa.me/${phone}?text=${encodeURIComponent(message.trim())}`;
+  }
+  orderForm.hidden = false;
+}
+
 
 function notice(message) {
   find("notice").textContent = message;
@@ -14,6 +65,13 @@ function viewOwner(signedIn) {
   find("owner").hidden = !signedIn;
   if (!signedIn) {
     csrf = "";
+    selectedOrder = undefined;
+    orderForm.hidden = true;
+    orderForm.reset();
+    find("order-customer").replaceChildren();
+    find("order-form-title").replaceChildren();
+    find("order-items").replaceChildren();
+    find("order-whatsapp").removeAttribute("href");
     stockForm.hidden = true;
     stockForm.reset();
     find("stock-rows").replaceChildren();
@@ -73,8 +131,8 @@ function setSizes() {
 }
 
 async function refresh() {
-  const [inventory, orders, catalog] = await Promise.all([
-    api("/admin/stock"), api("/admin/orders"), api("/admin/catalog"),
+  const [inventory, orders, catalog, settings] = await Promise.all([
+    api("/admin/stock"), api("/admin/orders"), api("/admin/catalog"), api("/admin/settings"),
   ]);
   const stock = find("stock-rows");
   stock.replaceChildren();
@@ -91,11 +149,25 @@ async function refresh() {
   const rows = find("order-rows");
   rows.replaceChildren();
   for (const order of orders.orders) {
-    const date = new Date(order.created).toLocaleString("en-PK", { timeZone: "Asia/Karachi" });
-    const total = `PKR ${Number(order.subtotal + order.delivery_fee).toLocaleString("en-PK")}`;
-    addRow(rows, [order.id, date, order.status, total]);
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.textContent = "Open";
+    edit.setAttribute("aria-label", `Open order ${order.id}`);
+    edit.addEventListener("click", () => {
+      chooseOrder(order);
+      orderForm.elements.status.focus();
+    });
+    addRow(rows, [order.id, pakistanTime(order.created), order.status, money(order.subtotal + order.delivery_fee), edit]);
   }
-  if (!orders.orders.length) addRow(rows, ["No orders yet", "", "", ""]);
+  if (!orders.orders.length) addRow(rows, ["No orders yet", "", "", "", ""]);
+
+  find("fee-settings").elements.value.value = settings.fee;
+  find("discount-settings").elements.value.value = settings.rate;
+  find("whatsapp-settings").elements.value.value = settings.template;
+  find("whatsapp-placeholders").textContent = settings.placeholders.map(field => `{${field}}`).join(" ");
+  const current = orders.orders.find(order => order.id === selectedOrder?.id);
+  if (current) chooseOrder(current);
+  else orderForm.hidden = true;
 
   products = catalog.products;
   const selected = mapping.elements.slug.value;
@@ -110,6 +182,29 @@ async function withFeedback(button, action) {
   try { await action(); }
   catch (error) { notice(error.message); }
   finally { button.disabled = false; }
+}
+
+orderForm.addEventListener("submit", event => {
+  event.preventDefault();
+  withFeedback(orderForm.querySelector("button"), async () => {
+    const fields = Object.fromEntries(new FormData(orderForm));
+    await api("/admin/orders", { ...fields, id: selectedOrder.id, revision: selectedOrder.revision,
+      paid: Number(fields.paid), delivery_fee: Number(fields.delivery_fee) });
+    await refresh();
+    notice("Order saved.");
+  });
+});
+
+for (const [id, key, convert] of settingForms) {
+  const form = find(id);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    withFeedback(form.querySelector("button"), async () => {
+      await api("/admin/settings", { key, value: convert(form.elements.value.value) });
+      if (selectedOrder && id === "whatsapp-settings") chooseOrder(selectedOrder);
+      notice("Setting saved.");
+    });
+  });
 }
 
 login.addEventListener("submit", event => {
