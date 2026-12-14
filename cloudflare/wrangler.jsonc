@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "mehrab-d1-preview",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "460de66c-862a-4e21-b08a-121092d12cdb",
       "migrations_dir": "migrations"
     }
   ]
