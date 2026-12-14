@@ -17,5 +17,13 @@
       "database_id": "460de66c-862a-4e21-b08a-121092d12cdb",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_id": "460de66c-862a-4e21-b08a-121092d12cdb"
+      }
+    ]
+  }
 }
