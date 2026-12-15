@@ -2,8 +2,8 @@ import {InputError,json} from "./checkout.mjs";
 
 const styles = new Map([
   ["sherwani-collar",["Sherwani Collar",["band-front","band-side","band","cuff"]]],
-  ["shirt-collar",["Shirt Collar",["shirt-front","shirt-side","shirt","cuff"]]],
-  ["round-neck",["Round Neck",["round","cuff"]]],
+  ["shirt-collar",["Shirt Collar",["band-front","band-side","shirt","cuff"]]],
+  ["round-neck",["Round Neck",["band-front","band-side","round","cuff"]]],
   ["unstitched",["Unstitched",["fabric"]]]
 ]);
 const sizesAllowed=["XS","S","M","L","XL","XXL","3XL"];

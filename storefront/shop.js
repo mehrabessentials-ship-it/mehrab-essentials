@@ -23,7 +23,7 @@ if (typeof adminCollections !== 'undefined') {
   }
 }
 const collarLink = document.querySelector(".hero-charcoal a.cta");
-if(collarLink){const active=catalog.find(p=>collarStyle(p));collarLink.href=active?"/products/"+active.slug:"#shop";}
+if(collarLink){const active=groupProducts(catalog).find(p=>collarStyle(p)?.[0]==="sherwani-collar");collarLink.href=active?"/products/"+active.slug:"#shop";}
 for(const [category,visible] of [["waistcoat",catalog.some(coat)],["riwayat",catalog.some(p=>has(p,"riwayat") || /signature textured/i.test(p.name))]]){
   if(!visible){
     for(const link of document.querySelectorAll('[data-category="'+category+'"]')){
@@ -47,7 +47,7 @@ const save = (key, value) => {
   try { localStorage.setItem('mehrab-' + key, JSON.stringify(value)); }
   catch { /* The shop still works in this tab. */ }
 };
-let wishlist = load('saved', []);
+let wishlist = groupProducts(load('saved', []).map(find).filter(Boolean)).map(p=>p.slug);
 let bag = load('bag', []).filter(line => find(line.slug));
 let category = 'all';
 let toastTimer;
@@ -70,8 +70,10 @@ function productPhoto(image, alt, { studio = false, id = '', lazy = false } = {}
 }
 
 function card(p) {
+  p = defaultSuit(p);
+  const cover = suitPhotos(p)?.[0][0] || p.images[0];
   const saved = wishlist.includes(p.slug);
-  return `<article class="card"><a class="photo" href="${productUrl(p)}" aria-label="View ${esc(title(p))}">${productPhoto(p.images[0], p.name, {studio: true, lazy: true})}</a>${p.isNew ? '<span class="tag">New</span>' : ''}<button class="heart" data-save="${p.slug}" aria-label="${saved?'Remove from saved items':'Save item'}" aria-pressed="${saved}">${saved?'♥':'♡'}</button><div class="meta"><h3><a href="${productUrl(p)}">${esc(title(p))}</a></h3><p>${priceDisplay(p)}${p.inStock ? '' : ' · Sold out'}</p></div></article>`;
+  return `<article class="card"><a class="photo" href="${productUrl(p)}" aria-label="View ${esc(title(p))}">${productPhoto(cover, p.name, {studio: true, lazy: true})}</a>${p.isNew ? '<span class="tag">New</span>' : ''}<button class="heart" data-save="${p.slug}" aria-label="${saved?'Remove from saved items':'Save item'}" aria-pressed="${saved}">${saved?'♥':'♡'}</button><div class="meta"><h3><a href="${productUrl(p)}">${esc(title(p))}</a></h3><p>${priceDisplay(p)}${p.inStock ? '' : ' · Sold out'}</p></div></article>`;
 }
 
 function renderFeatured() {
@@ -188,5 +190,3 @@ for (const fabric of [...new Set(catalog.map(p => p.fabric).filter(Boolean))].so
 updateCount();
 renderCatalog();
 renderFeatured();
-
-

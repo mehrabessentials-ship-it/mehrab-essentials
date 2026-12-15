@@ -2,12 +2,12 @@ import {render} from "./studio-render.js";
 const colors={'Wash & wear beige':'dcc296','Forest green':'40594e','Midnight':'242f45','Black':'232223','Charcoal':'494849','Stone':'d3c9b8','Sand beige':'bda384','Camel':'976841','Cocoa':'65483d','Brick maroon':'763835','Ivory':'eee9de','Olive':'737350','Slate blue':'59758c','Silver grey':'b9b9bb','Rose taupe':'957572','Smoky brown':'574c46'};
 const variants=[
  ["sherwani-collar","Sherwani collar",["band-front","band-side","band","cuff"]],
- ["shirt-collar","Shirt collar",["shirt-front","shirt-side","shirt","cuff"]],
- ["round-neck","Round collar",["round","cuff"]],
+ ["shirt-collar","Shirt collar",["band-front","band-side","shirt","cuff"]],
+ ["round-neck","Round collar",["band-front","band-side","round","cuff"]],
  ["unstitched","Unstitched",["fabric"]]
 ];
-const images={"band-front":[1,"Sherwani · front"],"band-side":[2,"Sherwani · side"],band:[3,"Sherwani collar"],
- "shirt-front":[7,"Shirt · front"],"shirt-side":[8,"Shirt · side"],shirt:[4,"Shirt collar"],round:[5,"Round collar"],cuff:[6,"Cuff"],fabric:[0,"Unstitched"]};
+const images={"band-front":[1,"Full suit · front"],"band-side":[2,"Full suit · side"],band:[3,"Sherwani collar"],
+ shirt:[4,"Shirt collar"],round:[5,"Round collar"],cuff:[6,"Cuff"],fabric:[0,"Unstitched"]};
 export function openStudio(api,done){
  const modal=document.createElement("dialog");
  modal.id="create-studio";modal.setAttribute("aria-labelledby","create-title");
@@ -56,7 +56,7 @@ export function openStudio(api,done){
  <select id="finish" aria-label="Button finish"><option>Soft champagne buttons</option><option>Original buttons</option></select></details>
  <h3>2 &nbsp; Variants & prices · PKR</h3>
  ${variants.map(([key,title],i)=>`<div class="pair"><label><input type="checkbox" name="variant" value="${key}" ${i===0?"checked":""}>${title}</label><input id="p-${key}" type="number" required min="1" max="1000000" aria-label="${title} price" value="${i===3?3250:4750}"></div>`).join("")}
- <small>Storewide discounts apply. Round collar includes neckline and cuff views.</small>
+ <small>Storewide discounts apply. Front, side and sleeve photos are shared across collars.</small>
  <div id="sizebox"><h3>Stitched sizes</h3><div class="chips">${["XS","S","M","L","XL","XXL","3XL"].map((s,i)=>`<label><input type="checkbox" name="sz" value="${s}" ${i>=1&&i<=4?"checked":""}>${s}</label>`).join("")}</div></div>
  <h3>3 &nbsp; Stock & listing</h3>
  <label class="pair">Shared suit quantity<input type="number" id="units" min="0" max="100000" required value="0"></label>

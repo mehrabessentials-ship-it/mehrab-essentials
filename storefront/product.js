@@ -1,7 +1,8 @@
 const getProductElement = id => document.getElementById(id);
 const requested = catalog.find(item => item.slug === location.pathname.split('/').pop());
 if (requested) {
-  let current = requested;
+  let current = defaultSuit(requested);
+  if (current !== requested) history.replaceState(null,'','/products/' + current.slug + location.search + location.hash);
   const image = getProductElement('product-image');
   const gallery = getProductElement('product-thumbnails');
   const picker = getProductElement('product-size');
@@ -14,24 +15,33 @@ if (requested) {
     else image.removeAttribute('src');
   };
 
-  function selectProduct(product) {
+  function selectProduct(product, showCollar = false) {
     current = product;
+    panel.removeAttribute('aria-label');
     getProductElement('group-product-name').textContent = groupTitle(product);
     document.title = groupTitle(product) + ' · Mehrab Essentials';
     image.alt = product.name;
-    setImage(product.images[0]);
+    const shared = suitPhotos(product);
+    const photos = shared || product.images.map((path,i) => [path, 'Product photo ' + (i+1)]);
+    const focus = showCollar && shared ? photos.length - 1 : 0;
     gallery.replaceChildren();
-    for (const [index,path] of product.images.entries()) {
+    const choose = index => {
+      setImage(photos[index][0]);
+      image.alt = groupTitle(product) + ' · ' + photos[index][1];
+      Array.from(gallery.children).forEach((button,i) => button.setAttribute('aria-pressed', String(index === i)));
+    };
+    for (const [index,[path,label]] of photos.entries()) {
       const thumb = document.createElement('button');
       thumb.type = 'button';
-      thumb.setAttribute('aria-label', 'Show product photo ' + (index+1));
+      thumb.setAttribute('aria-label', 'Show ' + label);
       const img = document.createElement('img');
       img.alt = '';
       img.src = mediaUrl(path);
       thumb.append(img);
-      thumb.onclick = () => setImage(path);
+      thumb.onclick = () => choose(index);
       gallery.append(thumb);
     }
+    if (photos.length) choose(focus);
     getProductElement('product-fabric').textContent = product.fabric || '';
     const price = getProductElement('product-price');
     const amount = value => 'Rs ' + value.toLocaleString('en-PK');
@@ -86,7 +96,7 @@ if (requested) {
       tab.setAttribute('role','tab');
       tab.setAttribute('aria-controls',panel.id);
       tab.onclick = () => {
-        selectProduct(variant);
+        selectProduct(variant, true);
         history.replaceState(null,'','/products/' + variant.slug);
       };
       tabs.append(tab);
@@ -105,6 +115,21 @@ if (requested) {
     });
   }
   selectProduct(current);
+  // A colour may have no listed Sherwani. Require an explicit collar choice.
+  if (collarStyle(current) && collarStyle(current)[0] !== 'sherwani-collar') {
+    const shared = suitPhotos(current);
+    if (shared) gallery.lastElementChild?.remove();
+    for (const tab of tabs.children) tab.setAttribute('aria-selected','false');
+    panel.removeAttribute('aria-labelledby');
+    panel.setAttribute('aria-label','Choose a collar');
+    getProductElement('product-description').textContent = '';
+    getProductElement('product-price').textContent = '';
+    getProductElement('product-size-label').hidden = true;
+    getProductElement('product-add').disabled = true;
+    getProductElement('product-mobile-add').disabled = true;
+    result.textContent = 'Select a collar to see price and sizes.';
+    current = null;
+  }
   const mobileBuy = document.querySelector('.product-mobile-buy');
   mobileBuy.hidden = false;
   const primaryButton = getProductElement('product-add');
@@ -124,7 +149,7 @@ if (requested) {
   }
   getProductElement('product-form').onsubmit = event => {
     event.preventDefault();
-    if (!current.inStock) return;
+    if (!current?.inStock) return;
     let bag;
     try { bag = JSON.parse(localStorage.getItem('mehrab-bag') || '[]'); }
     catch { bag = []; }
