@@ -71,7 +71,7 @@ function shell(title,content){
  .tiles a{text-decoration:none;font-size:15px}.tiles img{width:100%;height:310px;object-fit:contain;display:block;margin-bottom:16px}
  </style></head><body><main class="guide"><a href="/"><img width="76" height="76" src="/media/mehrab-logo.png" alt="Mehrab Essentials home"></a>
  <nav><a href="/shop">Shop all</a><a href="/collections/ready-to-wear">Ready to wear</a><a href="/collections/unstitched">Unstitched</a><a href="/size-guide">Size guide</a></nav>
- <h1>${esc(title)}</h1>${content}<nav><a href="/">Home</a><a href="/shipping">Shipping</a><a href="/returns">Returns</a><a href="/contact">Contact</a></nav></main></body></html>`;
+ <h1>${esc(title)}</h1>${content}<nav><a href="/">Home</a><a href="/shipping">Shipping</a><a href="/returns">Returns</a><a href="/contact">Contact</a><a href="/terms">Terms &amp; Conditions</a><a href="/privacy">Privacy Policy</a></nav></main></body></html>`;
 }
 const aliases={'/index.html':'/','/size-guide.html':'/size-guide','/collections':'/shop','/fabrics':categories[2],'/collections/wash-and-wear':'/shop','/collections/new-arrivals':'/shop','/collections/premium':'/shop','/collections/summer-heritage':'/shop'};
 const html=(body,status=200)=>new Response(body,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});

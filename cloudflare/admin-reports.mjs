@@ -90,8 +90,8 @@ export async function reportingAdmin(request, db, path) {
       for (const [index, line] of JSON.parse(order.lines).entries()) {
         const original = line.original_price ?? line.price;
         sales.push({
-          source: "Cloudflare storefront", date, order: order.id, customer: order.customer,
-          suit: line.name || line.slug, sku: line.slug, variant: line.size,
+          source: line.source_row ? "Mehrab Control Center" : "Cloudflare storefront", date, order: order.id, customer: order.customer,
+          suit: line.name || line.slug, sku: line.slug, variant: line.source_row ? line.name.split(" · ").at(-1) : line.size,
           status: order.status, payment: order.payment, units: line.qty,
           sales: original * line.qty, discount: (original - line.price) * line.qty,
           delivery: index === 0 ? order.delivery_fee : 0, received: index === 0 ? order.paid : 0,
@@ -102,3 +102,4 @@ export async function reportingAdmin(request, db, path) {
   }
   return null;
 }
+

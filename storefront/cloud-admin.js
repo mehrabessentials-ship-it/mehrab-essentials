@@ -34,7 +34,7 @@ function chooseOrder(order) {
   const lines = JSON.parse(order.lines);
   find("order-items").replaceChildren(...lines.map(line => {
     const item = document.createElement("li");
-    item.textContent = `${line.name || line.slug} · ${line.size || "One size"} · × ${line.qty}`;
+    item.textContent = `${line.name || line.slug} · ${line.size || (line.source_row ? "Control Center row " + line.source_row : "One size")} · × ${line.qty}`;
     return item;
   }));
   for (const field of orderForm.elements) {

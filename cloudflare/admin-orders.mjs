@@ -1,6 +1,6 @@
 import { InputError, json, readJson } from "./checkout.mjs";
 
-const statuses = ["New", "Confirmed", "Packed", "Dispatched", "Delivered", "Cancelled"];
+const statuses = ["Pending", "In Progress", "New", "Confirmed", "Packed", "Dispatched", "Delivered", "Cancelled"];
 const payments = ["Pending", "Paid", "Refunded"];
 const templateKey = "whatsapp_draft_template";
 const placeholders = ["customer", "order_number", "status", "subtotal", "delivery_fee", "total",
