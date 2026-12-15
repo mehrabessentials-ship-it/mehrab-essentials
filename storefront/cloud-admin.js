@@ -1,3 +1,4 @@
+import {setupSeo} from "./seo-admin.js";
 import {setupPopups} from "./popups.js";
 import {setupCheck} from "./verify.js";
 let signInCheck;
@@ -122,6 +123,7 @@ find("add-listing").onclick=event=>withFeedback(event.currentTarget,async()=>{
     await extras.load(location.hash==="#inventory"?"inventory":"products");
   });
 });
+const loadSeo=setupSeo(find,api);
 const popups=setupPopups(find,api,notice,withFeedback);
 function showView() {
   const links = [...document.querySelectorAll("[data-view]")];
@@ -134,6 +136,7 @@ function showView() {
     panel.hidden = panel.dataset.panel !== active.dataset.view;
   }
   find("page-title").textContent = active.textContent;
+  if (csrf && active.dataset.view==="seo") loadSeo().catch(error=>notice(error.message));
   if (csrf && active.dataset.view==="popups") popups.load().catch(error=>notice(error.message));
   if (csrf) extras.load(active.dataset.view).catch(error => notice(error.message));
 }

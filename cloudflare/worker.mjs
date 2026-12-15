@@ -1,3 +1,4 @@
+import { storefront, indexing, productPath } from "./seo.mjs";
 import {popupImage} from "./promotions.mjs";
 import { orderPage } from "./order-page.mjs";
 import { studioImage } from "./studio.mjs";
@@ -40,6 +41,7 @@ async function publicCatalog(db) {
     return {
       ...details,
       slug: row.slug,
+      productPath: productPath(row.slug),
       name: row.name,
       sizes,
       price: discount(row.price, rate),
@@ -67,6 +69,12 @@ async function template(env, request, file, marker, value) {
 
 export default {
   async fetch(request, env) {
+    const head = request.method === "HEAD";
+    const res = await route(head ? new Request(request.url,{headers:request.headers}) : request, env);
+    return indexing(request,res,head);
+  }
+};
+async function route(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
     const db = env.DB;
@@ -77,8 +85,10 @@ export default {
     try {
       if(request.method==="GET" && path.startsWith("/media/uploads/studio/")) return await studioImage(db,path);
       if (request.method==="GET" && path.startsWith("/popup-image/")) return await popupImage(db,path.slice("/popup-image/".length));
-      if ((path==="/size-guide" || path==="/size-guide/") && request.method==="GET")
-        return env.ASSETS.fetch(new URL("/size-guide.html",request.url));
+      if (request.method==="GET" && env.ASSETS) {
+        const page=await storefront(url,env,publicCatalog);
+        if(page) return page;
+      }
       if (path === "/catalog.js") {
         if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
         const { catalog, promotion, adminCollections } = await publicCatalog(db);
@@ -102,11 +112,6 @@ export default {
         const result = await track(db,code);
         return orderPage(result.ok ? await result.json() : null,code,confirmed);
       }
-      if (path.startsWith("/products/") && request.method === "GET" && env.ASSETS) {
-        const row = await db.prepare("SELECT name FROM products WHERE slug=? AND available=1").bind(path.slice("/products/".length)).first();
-        if (row) return await template(env, request, "/product.html", "__PRODUCT_NAME__", row.name);
-        return json({ error: "Product not found." }, 404);
-      }
       if (path === "/admin" && request.method === "GET" && env.ASSETS) {
         return await template(env, request, "/cloud-admin.html", "__UNUSED__", "");
       }
@@ -119,5 +124,4 @@ export default {
       if (error instanceof InputError) return json({ error: error.message }, 400);
       return json({ error: "Store service unavailable." }, 503);
     }
-  },
-};
+}

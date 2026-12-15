@@ -1,5 +1,5 @@
 const getProductElement = id => document.getElementById(id);
-const requested = catalog.find(item => item.slug === location.pathname.split('/').pop());
+const requested = catalog.find(item => item.slug === (document.body.dataset.product || location.pathname.split('/').pop()));
 if (requested) {
   let current = defaultSuit(requested);
   if (current !== requested) history.replaceState(null,'','/products/' + current.slug + location.search + location.hash);
@@ -19,7 +19,7 @@ if (requested) {
     current = product;
     panel.removeAttribute('aria-label');
     getProductElement('group-product-name').textContent = groupTitle(product);
-    document.title = groupTitle(product) + ' · Mehrab Essentials';
+    if (!document.querySelector("link[rel=canonical]")) document.title = groupTitle(product) + ' · Mehrab Essentials';
     image.alt = product.name;
     const shared = suitPhotos(product);
     const photos = shared || product.images.map((path,i) => [path, 'Product photo ' + (i+1)]);
@@ -77,14 +77,14 @@ if (requested) {
   }
 
   getProductElement('group-product-name').textContent = groupTitle(requested);
-  document.title = groupTitle(requested) + ' · Mehrab Essentials';
+  if (!document.querySelector("link[rel=canonical]")) document.title = groupTitle(requested) + ' · Mehrab Essentials';
   if (collarStyle(requested)) {
     const colors = getProductElement('product-color');
     const alternatives = groupProducts(catalog.filter(item => collarStyle(item)));
     for (const item of alternatives) colors.add(new Option(groupTitle(item), item.slug));
     colors.value = alternatives.find(item => variantGroup(item) === group).slug;
     getProductElement('product-color-label').hidden = alternatives.length <= 1;
-    colors.addEventListener('change', () => { location.href = '/products/' + colors.value; });
+    colors.addEventListener('change', () => { location.href = catalog.find(p=>p.slug===colors.value)?.productPath || '/products/' + colors.value; });
     for (const [style,label] of collarStyles) {
       const variant = catalog.find(item => variantGroup(item) === group && collarStyle(item)?.[0] === style);
       if (!variant) continue;
@@ -97,7 +97,7 @@ if (requested) {
       tab.setAttribute('aria-controls',panel.id);
       tab.onclick = () => {
         selectProduct(variant, true);
-        history.replaceState(null,'','/products/' + variant.slug);
+        if (!document.body.dataset.product) history.replaceState(null,'','/products/' + variant.slug);
       };
       tabs.append(tab);
     }

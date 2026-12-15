@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const base = 'https://mehrabessentials.com';
+const base = '';
 const money = value => 'Rs ' + Number(value).toLocaleString('en-PK');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 const has = (product, collection) => product.collectionSlugs.includes(collection);
@@ -23,7 +23,7 @@ if (typeof adminCollections !== 'undefined') {
   }
 }
 const collarLink = document.querySelector(".hero-charcoal a.cta");
-if(collarLink){const active=groupProducts(catalog).find(p=>collarStyle(p)?.[0]==="sherwani-collar");collarLink.href=active?"/products/"+active.slug:"#shop";}
+if(collarLink){const active=groupProducts(catalog).find(p=>collarStyle(p)?.[0]==="sherwani-collar");collarLink.href=active?active.productPath||"/products/"+active.slug:"#shop";}
 for(const [category,visible] of [["waistcoat",catalog.some(coat)],["riwayat",catalog.some(p=>has(p,"riwayat") || /signature textured/i.test(p.name))]]){
   if(!visible){
     for(const link of document.querySelectorAll('[data-category="'+category+'"]')){
@@ -53,7 +53,7 @@ let category = 'all';
 let toastTimer;
 const panel = $('panel');
 const panelContent = $('panel-content');
-const productUrl = product => '/products/' + product.slug;
+const productUrl = product => product.productPath || '/products/' + product.slug;
 const title = groupTitle;
 const priceDisplay = product => product.originalPrice > product.price
   ? `<del>${money(product.originalPrice)}</del> <strong>${money(product.price)}</strong>`

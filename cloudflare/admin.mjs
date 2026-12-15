@@ -1,3 +1,4 @@
+import {seoAdmin} from "./seo.mjs";
 import {promotionsAdmin} from "./promotions.mjs";
 import { verify } from "./security.mjs";
 import { reportingAdmin } from "./admin-reports.mjs";
@@ -71,6 +72,7 @@ export async function admin(request, env, path) {
     return json({ products: results.map(row => ({ slug: row.slug, name: row.name,
       sizes: JSON.parse(row.sizes), collectionSlugs: row.data ? JSON.parse(row.data).collectionSlugs : [] })) });
   }
+  if(path==="/admin/seo") return seoAdmin(request,db);
   if(path.startsWith("/admin/popups")) {
     const response=await promotionsAdmin(request,db,path);
     if(response)return response;

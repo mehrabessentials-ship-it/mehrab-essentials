@@ -33,6 +33,7 @@
         <a href="#reports" data-view="reports">Reports</a>
         <a href="#products" data-view="products">Products</a>
         <a href="#inventory" data-view="inventory">Inventory</a>
+        <a href="#seo" data-view="seo">Search &amp; SEO</a>
         <a href="#popups" data-view="popups">Pop-up banners</a>
         <a href="#settings" data-view="settings">Store settings</a>
         <a href="#messaging" data-view="messaging">Messaging</a>
@@ -197,6 +198,23 @@
           <p role="alert" id="save-error"></p>
           <div class="tile-actions"><button type="submit">Save product</button><button type="button" id="cancel-product">Cancel</button></div>
         </form></dialog></div></div>
+      </section>
+      <section data-panel="seo" hidden>
+        <h2>Search &amp; sharing</h2>
+        <p>Each colour shares one search listing across its collar styles. Leave fields blank for automatic text.</p>
+        <form id="seo-form" style="display:grid;gap:18px;max-width:680px">
+          <label>Find a listing<input id="seo-filter" type="search" placeholder="Search by colour or name"></label>
+          <label>Listing<select id="seo-page"></select></label>
+          <label>Page title<input id="seo-title" maxlength="100"></label>
+          <label>Search description<textarea id="seo-desc" rows="4" maxlength="300"></textarea></label>
+          <div style="overflow-wrap:anywhere"><small id="seo-url"></small><h3 id="seo-preview" style="color:#174399"></h3><p id="seo-copy"></p></div>
+          <details><summary>Google tools for mehrabessentials.com</summary>
+            <p>These settings apply sitewide on the production domain. Analytics only runs after visitor consent.</p>
+            <label>GA4 measurement ID<input id="seo-ga" placeholder="G-XXXXXXXXXX" maxlength="32"></label>
+            <label>Search Console verification token<input id="seo-google" maxlength="160" placeholder="Content value only"></label>
+          </details>
+          <button type="submit">Save SEO settings</button><output id="seo-status" role="status"></output>
+        </form>
       </section>
       <section data-panel="popups" hidden>
         <div class="promo-row"><h2>Announcement ticker</h2><label><input id="ticker-enabled" type="checkbox"> Show above slider</label></div>
