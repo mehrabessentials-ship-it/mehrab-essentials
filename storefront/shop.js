@@ -85,7 +85,7 @@ function renderCatalog() {
   const collar = $('collar').value;
   const matching = groupProducts(catalog.filter(p => {
     const text = [p.name,groupTitle(p),p.fabric,...(p.colors ?? []).map(color => color.name)].join(' ').toLowerCase();
-    return predicate(p) && search.every(term => text.includes(term)) && (!fabric || p.fabric === fabric) && (!collar || p.name.toLowerCase().includes(collar.toLowerCase()));
+    return predicate(p) && search.every(term => text.includes(term)) && (!fabric || p.fabric === fabric) && (!collar || (collarStyle(p)?.[1] || p.name).toLowerCase().includes(collar.toLowerCase()));
   }));
   if ($('sort').value) matching.sort((a,b) => $('sort').value === 'low' ? a.price-b.price : b.price-a.price);
   $('categories').innerHTML = filters.map(([key,label]) => `<button data-category="${key}" class="${category === key ? 'active' : ''}" aria-pressed="${category === key}">${esc(label)}</button>`).join('');

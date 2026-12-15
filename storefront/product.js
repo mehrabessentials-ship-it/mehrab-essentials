@@ -16,6 +16,8 @@ if (requested) {
 
   function selectProduct(product) {
     current = product;
+    getProductElement('group-product-name').textContent = groupTitle(product);
+    document.title = groupTitle(product) + ' · Mehrab Essentials';
     image.alt = product.name;
     setImage(product.images[0]);
     gallery.replaceChildren();

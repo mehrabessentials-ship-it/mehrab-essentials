@@ -5,7 +5,7 @@ const login = find("login-form");
 const stockForm = find("stock-form");
 const mapping = find("mapping-form");
 let csrf = "";
-let products = [];
+
 let selectedOrder;
 let orderList = [];
 const orderForm = find("order-form");
@@ -64,6 +64,29 @@ function notice(message) {
 
 const extras = setupExtras({ find, api, notice, withFeedback, addRow, money });
 
+window.addEventListener("mehrab:stock-link", ({detail}) => {
+  stockForm.hidden=true;
+  mapping.reset();
+  mapping.elements.slug.value = detail.slug;
+  find("mapping-name").textContent=detail.name;
+  find("link-size").disabled=false;
+  setSizes(detail);
+  const tools = find("stock-tools");
+  tools.open = true;
+  mapping.closest("details").open = true;
+  find("mapped-pools")?.remove();
+  const options=document.createElement("div");
+  options.id="mapped-pools";options.className="cloud-admin-actions";
+  for(const [name,qty] of new Map(detail.stock.map(s=>[s.pool,s.quantity]))){
+    const adjust=document.createElement("button");
+    adjust.type="button";adjust.textContent="Adjust "+name+" ("+qty+") · "+detail.stock.filter(s=>s.pool===name).map(s=>s.size==="-"?"One size":s.size).join(", ");
+    adjust.onclick=()=>chooseStock({name,quantity:qty});
+    options.append(adjust);
+  }
+  mapping.prepend(options);
+  mapping.elements.size.focus();
+  mapping.scrollIntoView({block:"center"});
+});
 function showView() {
   const links = [...document.querySelectorAll("[data-view]")];
   const active = links.find(link => link.hash === location.hash) || links[0];
@@ -149,10 +172,10 @@ function option(label, value) {
   return element;
 }
 
-function setSizes() {
-  const product = products.find(item => item.slug === mapping.elements.slug.value);
+function setSizes(product) {
   const sizes = product?.collectionSlugs?.includes("unstitched") || product?.name.toLowerCase().includes("unstitched")
     ? [] : product?.sizes ?? [];
+  if(!product){mapping.elements.size.replaceChildren();return;}
   mapping.elements.size.replaceChildren(...(sizes.length ? sizes : ["-"]).map(size =>
     option(size === "-" ? "One size / unstitched" : size, size)));
 }
@@ -182,8 +205,8 @@ function renderOrders() {
 }
 
 async function refresh() {
-  const [inventory, orders, catalog, settings] = await Promise.all([
-    api("/admin/stock"), api("/admin/orders"), api("/admin/catalog"), api("/admin/settings"),
+  const [inventory, orders, settings] = await Promise.all([
+    api("/admin/stock"), api("/admin/orders"), api("/admin/settings"),
   ]);
   const stock = find("stock-rows");
   stock.replaceChildren();
@@ -213,11 +236,14 @@ async function refresh() {
   if (current) chooseOrder(current);
   else orderForm.hidden = true;
 
-  products = catalog.products;
-  const selected = mapping.elements.slug.value;
-  mapping.elements.slug.replaceChildren(...products.map(product => option(product.name, product.slug)));
-  if (products.some(product => product.slug === selected)) mapping.elements.slug.value = selected;
+
+  mapping.reset();
+  mapping.elements.slug.value="";
+  find("link-size").disabled=true;
+  find("mapped-pools")?.remove();
+  find("mapping-name").textContent="Choose Stock on a product above";
   setSizes();
+
 }
 
 async function withFeedback(button, action) {
@@ -282,17 +308,19 @@ stockForm.addEventListener("submit", event => {
     await api("/admin/stock", { pool, before: Number(before), quantity: Number(quantity), reason });
     stockForm.hidden = true;
     await refresh();
+    showView();
     notice("Stock updated.");
   });
 });
 
-mapping.elements.slug.addEventListener("change", setSizes);
+
 mapping.addEventListener("submit", event => {
   event.preventDefault();
   withFeedback(mapping.querySelector("button"), async () => {
     await api("/admin/stock/mapping", Object.fromEntries(new FormData(mapping)));
     mapping.elements.pool.value = "";
     await refresh();
+    showView();
     notice("Product size linked to stock pool.");
   });
 });

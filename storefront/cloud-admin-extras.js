@@ -47,14 +47,89 @@ export function setupExtras({ find, api, notice, withFeedback, addRow, money }) 
   let products = [];
   find("sales-template").href = "data:text/csv;charset=utf-8," + encodeURIComponent(headers.join(",") + "\r\n");
 
-  function fillProduct() {
-    const selected = products.find(item => item.slug === product.elements.slug.value);
-    if (!selected) return;
-    product.elements.price.value = selected.price;
-    product.elements.rate.value = selected.rate === null ? "" : selected.rate / 100;
-    product.elements.available.checked = Boolean(selected.available);
+  const tiles=find("product-tiles"), dialog=find("product-dialog");
+  const search=find("catalog-search"), state=find("catalog-state"), style=find("catalog-style");
+  let revision=0;
+  const el=(tag,text,cls)=>{
+    const node=document.createElement(tag);
+    if(text!==undefined)node.textContent=text;
+    if(cls)node.className=cls;
+    return node;
+  };
+  function image(p) {
+    const img=el("img");
+    img.alt=p.name;
+    img.loading="lazy";
+    const fallback=()=>img.replaceWith(el("span","Photo unavailable","missing-photo"));
+    img.onerror=fallback;
+    if(p.image?.startsWith("https://res.cloudinary.com/"))img.src=p.image;
+    else if(p.image)img.src="/"+p.image.replace(/^\/+/, "");
+    else return el("span","No photo","missing-photo");
+    return img;
   }
-
+  function edit(p) {
+    product.elements.slug.value=p.slug;
+    product.elements.namedItem("title").value=p.name;
+    product.elements.price.value=p.price;
+    product.elements.rate.value=p.rate===null?"":p.rate/100;
+    product.elements.available.checked=Boolean(p.available);
+    find("edit-photo").replaceChildren(image(p));
+    find("edit-code").textContent=p.slug;
+    find("save-error").textContent="";
+    dialog.showModal();
+    product.elements.namedItem("title").focus();
+  }
+  function render(){
+    const terms=search.value.trim().toLowerCase().split(/\s+/);
+    const rows=products.filter(p=>(!state.value||Number(state.value)===Number(p.available))
+      && p.slug.includes(style.value)
+      && terms.every(term=>(p.name+" "+p.slug).toLowerCase().includes(term)));
+    find("collection-count").textContent=rows.length+" shown · "+products.filter(p=>p.available).length+" active · "+products.length+" total";
+    const cards=rows.map(p=>{
+      const card=el("article",undefined,"product-tile");
+      const photo=el("button",undefined,"tile-photo");
+      photo.type="button";photo.setAttribute("aria-label","Edit "+p.name);
+      photo.append(image(p));photo.onclick=()=>edit(p);
+      const caption=el("div",undefined,"tile-caption");
+      const status=el("button",p.available?"Active":"Inactive","listing-switch");
+      status.type="button";status.setAttribute("role","switch");
+      status.setAttribute("aria-checked",String(Boolean(p.available)));
+      status.setAttribute("aria-label","Listed in store: "+p.name);
+      status.onclick=()=>withFeedback(status,async()=>{
+        const available=!p.available;
+        await api("/admin/products",{slug:p.slug,visibilityOnly:true,available});
+        p.available=Number(available);
+        render();notice(p.name+(available?" is active.":" is hidden."));
+      });
+      const pools=new Map(p.stock.map(s=>[s.pool,s.quantity]));
+      const qty=[...pools.values()].reduce((a,b)=>a+b,0);
+      const info=el("div",undefined,"tile-info");
+      info.append(el("strong",money(p.price)),status);
+      const stock=el("small",!pools.size?"Stock not linked":
+        (qty===0?(p.stock.length<Math.max(1,p.sizes.length)?"0 linked units":"Sold out"):qty+" in stock")+(p.stock.length<Math.max(1,p.sizes.length)?" · Partial mapping":"")+
+        (p.stock.some(s=>s.shared)?" · Shared stock":""),"tile-stock");
+      const actions=el("div",undefined,"tile-actions");
+      const button=el("button","Edit product");
+      button.onclick=()=>edit(p);actions.append(button);
+      if(find("inventory-grid").contains(tiles)){
+        const link=el("button","Stock");
+        link.onclick=()=>window.dispatchEvent(new CustomEvent("mehrab:stock-link",{detail:p}));
+        actions.append(link);
+      }
+      caption.append(el("h3",p.name),info,stock,actions);
+      card.append(photo,caption);return card;
+    });
+    tiles.replaceChildren(...(cards.length?cards:[el("p","No matching products. Try another name or filter.")]));
+  }
+  search.oninput=state.onchange=style.onchange=render;
+  find("cancel-product").onclick=()=>dialog.close();
+  async function reload(){
+    const id=++revision;
+    const data=await api("/admin/products");
+    if(id!==revision)return;
+    products=data.products;
+    render();
+  }
   async function load(view) {
     if (view === "reports") window.dispatchEvent(new Event("mehrab:load-reports"));
     if (view === "expenses") {
@@ -71,14 +146,9 @@ export function setupExtras({ find, api, notice, withFeedback, addRow, money }) 
       for (const row of sales) addRow(table, [row.date, row.order, row.customer, row.suit, row.units, money(row.sales - row.discount)]);
       if (!sales.length) addRow(table, ["No historical sales imported", "", "", "", "", ""]);
     }
-    if (view === "products") {
-      ({ products } = await api("/admin/products"));
-      find("collection-count").textContent = products.filter(p=>p.available).length+" active / "+products.length+" total listings";
-      const select = product.elements.slug;
-      const current = select.value;
-      select.replaceChildren(...products.map(item => new Option(`${item.available ? "Active" : "Inactive"} · ${item.name} · ${item.slug}`, item.slug)));
-      if (products.some(item => item.slug === current)) select.value = current;
-      fillProduct();
+    if (view==="products" || view==="inventory"){
+      find(view==="products"?"product-grid-home":"inventory-grid").append(find("product-browser"));
+      await reload();
     }
   }
 
@@ -113,19 +183,23 @@ export function setupExtras({ find, api, notice, withFeedback, addRow, money }) 
     if(!confirm(label+"? Orders and quantities will stay unchanged."))return;
     withFeedback(button,async()=>{
       await api("/admin/products",{scope,available:mode==="1"});
-      await load("products");notice("Visibility updated.");
+      await reload();notice("Visibility updated.");
     });
   });
-  product.elements.slug.addEventListener("change", fillProduct);
+
   product.addEventListener("submit", event => {
     event.preventDefault();
     withFeedback(product.querySelector("button"), async () => {
-      const { slug, price, rate } = Object.fromEntries(new FormData(product));
-      await api("/admin/products", {
-        slug, price: Number(price), rate: rate === "" ? null : Math.round(Number(rate) * 100),
-        available: product.elements.available.checked,
-      });
-      await load("products");
+      const {slug,title,price,rate}=Object.fromEntries(new FormData(product));
+      find("save-error").textContent="";
+      try {
+        await api("/admin/products",{
+          slug,name:title.trim(),price:Number(price),rate:rate===""?null:Math.round(Number(rate)*100),
+          available:product.elements.available.checked
+        });
+      } catch(error){find("save-error").textContent=error.message;return;}
+      dialog.close();
+      await reload();
       notice("Product saved.");
     });
   });
@@ -135,7 +209,7 @@ export function setupExtras({ find, api, notice, withFeedback, addRow, money }) 
     find("sales-rows").replaceChildren();
     for (const form of [expense, sales, product]) form.reset();
     products = [];
-    product.elements.slug.replaceChildren();
+    revision++;dialog.close();tiles.replaceChildren();search.value=state.value=style.value="";
     window.dispatchEvent(new Event("mehrab:clear-reports"));
   } };
 }

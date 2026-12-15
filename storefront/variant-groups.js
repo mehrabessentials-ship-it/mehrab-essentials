@@ -17,7 +17,7 @@ function variantGroup(product) {
 
 function groupTitle(product) {
   const key = variantGroup(product);
-  if (key === 'mehrab-smoky-grey') return 'Charcoal';
+  if (key === 'mehrab-smoky-grey' && /^Mehrab Formal Smoky Grey /i.test(product.name)) return 'Charcoal';
   const name = product.name.replace(/^Mehrab\s+/i, '').replace(/\s+Shalwar Kameez$/i, '');
   return collarStyle(product)
     ? name.replace(/^(Formal|Classic|Essential)\s+/i, '').replace(/\s+(Sherwani Collar|Shirt Collar|Round Neck|Round Collar)$/i, '')
