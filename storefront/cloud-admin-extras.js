@@ -40,7 +40,7 @@ function readCsv(text) {
   });
 }
 
-export function setupExtras({ find, api, notice, withFeedback, addRow, money }) {
+export function setupExtras({ find, api, notice, withFeedback, addRow, money, refreshStock }) {
   const expense = find("expense-form");
   const sales = find("sales-import");
   const product = find("product-form");
@@ -67,7 +67,25 @@ export function setupExtras({ find, api, notice, withFeedback, addRow, money }) 
     else return el("span","No photo","missing-photo");
     return img;
   }
+  let quantityFields = [];
   function edit(p) {
+    const area = find("edit-quantities");
+    area.replaceChildren();
+    const pools = new Map(p.stock.map(row => [row.pool,row.quantity]));
+    quantityFields = Array.from(pools, ([pool,before]) => {
+      const sizes = p.stock.filter(row => row.pool === pool && row.size !== "-").map(row => row.size);
+      const label = el("label", "Quantity" + (pools.size > 1 && sizes.length ? " · " + sizes.join(", ") : ""));
+      const input = el("input");
+      Object.assign(input, {type:"number", min:"0", max:"100000", step:"1", required:true, value:String(before)});
+      label.append(input);
+      area.append(label);
+      if (p.stock.some(row => row.pool === pool && row.shared))
+        area.append(el("small", "Shared stock · " + pool + ". Changes apply to every linked size and variant."));
+      return {pool,before,input};
+    });
+    if (pools.size) area.append(el("small", "Enter the total available. Set to 0 for sold out."));
+    if (p.stock.length < Math.max(1,p.sizes.length))
+      area.append(el("small", "Link missing stock in Inventory → Stock to edit its quantity."));
     product.elements.slug.value=p.slug;
     product.elements.namedItem("title").value=p.name;
     product.elements.price.value=p.price;
@@ -192,15 +210,19 @@ export function setupExtras({ find, api, notice, withFeedback, addRow, money }) 
     withFeedback(product.querySelector("button"), async () => {
       const {slug,title,price,rate}=Object.fromEntries(new FormData(product));
       find("save-error").textContent="";
+      const quantities = quantityFields.map(({pool,before,input}) => ({pool,before,quantity:input.valueAsNumber}))
+        .filter(change => change.quantity !== change.before);
       try {
         await api("/admin/products",{
+          quantities,
           slug,name:title.trim(),price:Number(price),rate:rate===""?null:Math.round(Number(rate)*100),
           available:product.elements.available.checked
         });
       } catch(error){find("save-error").textContent=error.message;return;}
       dialog.close();
       await reload();
-      notice("Product saved.");
+      if (quantities.length) await refreshStock();
+      notice(quantities.length ? "Product and stock saved." : "Product saved.");
     });
   });
 

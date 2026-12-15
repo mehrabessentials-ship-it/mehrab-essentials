@@ -62,7 +62,7 @@ function notice(message) {
   find("notice").textContent = message;
 }
 
-const extras = setupExtras({ find, api, notice, withFeedback, addRow, money });
+const extras = setupExtras({ find, api, notice, withFeedback, addRow, money, refreshStock });
 
 window.addEventListener("mehrab:stock-link", ({detail}) => {
   stockForm.hidden=true;
@@ -218,10 +218,13 @@ function renderOrders() {
 
 }
 
-async function refresh() {
-  const [inventory, orders, settings] = await Promise.all([
-    api("/admin/stock"), api("/admin/orders"), api("/admin/settings"),
-  ]);
+async function refreshStock() {
+  stockForm.hidden = true;
+  find("mapped-pools")?.remove();
+  renderStock(await api("/admin/stock"));
+}
+
+function renderStock(inventory) {
   const stock = find("stock-rows");
   stock.replaceChildren();
   for (const pool of inventory.pools) {
@@ -233,7 +236,13 @@ async function refresh() {
     addRow(stock, [pool.name, pool.quantity, edit]);
   }
   if (!inventory.pools.length) addRow(stock, ["No stock pools yet", "", ""]);
+}
 
+async function refresh() {
+  const [inventory, orders, settings] = await Promise.all([
+    api("/admin/stock"), api("/admin/orders"), api("/admin/settings"),
+  ]);
+  renderStock(inventory);
   orderList = orders.orders;
   find("order-count").textContent = orders.total;
   find("pending-count").textContent = orders.pending;

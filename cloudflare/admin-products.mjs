@@ -27,7 +27,7 @@ export async function productAdmin(request, db, path) {
     })) });
   }
   if (request.method !== "POST") return null;
-  const { slug, price, available, rate, scope, name, visibilityOnly } = await readJson(request);
+  const { slug, price, available, rate, scope, name, visibilityOnly, quantities = [] } = await readJson(request);
   if (scope !== undefined) {
     if (!["new","previous","restore"].includes(scope) || typeof available !== "boolean")
       throw new InputError("Choose a collection and status.");
@@ -56,10 +56,37 @@ export async function productAdmin(request, db, path) {
     ? db.prepare("DELETE FROM product_discounts WHERE slug=?").bind(slug)
     : db.prepare(`INSERT INTO product_discounts(slug,rate) SELECT slug,? FROM products WHERE slug=?
       ON CONFLICT(slug) DO UPDATE SET rate=excluded.rate`).bind(rate, slug);
-  const [product] = await db.batch([
+  if (!Array.isArray(quantities) || quantities.length > 32) throw new InputError("Invalid stock adjustment.");
+  const changed = new Set();
+  const batch = [
     db.prepare("UPDATE products SET name=COALESCE(?,name),price=?,available=? WHERE slug=?").bind(name?.trim() ?? null,price, Number(available), slug),
     discount,
-  ]);
+  ];
+  for (const change of quantities) {
+    const {pool,before,quantity} = change || {};
+    if (typeof pool !== "string" || !pool || changed.has(pool) ||
+        !Number.isSafeInteger(before) || before < 0 ||
+        !Number.isInteger(quantity) || quantity < 0 || quantity > 100000)
+      throw new InputError("Enter a whole quantity from 0 to 100,000 for each stock pool.");
+    changed.add(pool);
+    // A stale or unlinked pool yields NULL in the required before_qty column.
+    // D1 then rolls back the entire batch, including price and discount edits.
+    batch.push(
+      db.prepare(`INSERT INTO stock_changes(pool,before_qty,after_qty,reason,actor)
+        VALUES (?,(SELECT quantity FROM stock_pools WHERE name=? AND quantity=?
+          AND EXISTS(SELECT 1 FROM stock WHERE slug=? AND pool=?)),?,?,'owner')`)
+        .bind(pool,pool,before,slug,pool,quantity,"Product edit: "+slug),
+      db.prepare("UPDATE stock_pools SET quantity=? WHERE name=? AND quantity=?").bind(quantity,pool,before)
+    );
+  }
+  let product;
+  try {
+    [product] = await db.batch(batch);
+  } catch (error) {
+    if (/stock_changes\.before_qty/i.test(error.message))
+      return json({error:"Stock changed. Cancel, refresh and reopen the product. Nothing was saved."},409);
+    throw error;
+  }
   if (!product.meta.changes) return json({ error: "Product not found." }, 404);
   return json({ saved: true });
 }
