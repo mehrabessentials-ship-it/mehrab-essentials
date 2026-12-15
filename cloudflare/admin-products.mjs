@@ -1,8 +1,10 @@
+import { createListings } from "./studio.mjs";
 import originals from "../catalog-source.json";
 const originalImages = new Map(originals.map(p => [p.slug, p.images?.[0]]));
 import { InputError, json, readJson } from "./checkout.mjs";
 
 export async function productAdmin(request, db, path) {
+  if (path === "/admin/products/create" && request.method === "POST") return createListings(request,db);
   if (path !== "/admin/products") return null;
   if (request.method === "GET") {
     const [catalog, inventory] = await db.batch([

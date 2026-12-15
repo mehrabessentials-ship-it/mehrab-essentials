@@ -1,3 +1,4 @@
+import { studioImage } from "./studio.mjs";
 import originalCatalog from "../catalog-source.json";
 import { admin } from "./admin.mjs";
 import { checkout, delivery, discount, InputError, json, POLICY_VERSION, track } from "./checkout.mjs";
@@ -69,6 +70,7 @@ export default {
     }
 
     try {
+      if(request.method==="GET" && path.startsWith("/media/uploads/studio/")) return await studioImage(db,path);
       if (path === "/catalog.js") {
         if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
         const { catalog, adminCollections } = await publicCatalog(db);

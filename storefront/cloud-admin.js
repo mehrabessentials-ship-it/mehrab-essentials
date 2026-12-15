@@ -87,6 +87,16 @@ window.addEventListener("mehrab:stock-link", ({detail}) => {
   mapping.elements.size.focus();
   mapping.scrollIntoView({block:"center"});
 });
+find("add-listing").onclick=event=>withFeedback(event.currentTarget,async()=>{
+  const {openStudio}=await import("./studio-create.js");
+  openStudio(api,async (data,name)=>{
+    find("catalog-search").value=name;
+    find("catalog-state").value="";
+    find("catalog-style").value="";
+    notice(data.slugs.length+" listing(s) saved. "+(data.existingPool?"Existing shared stock kept.":data.quantity?"Shared stock added.":"Zero stock · sold out."));
+    await extras.load(location.hash==="#inventory"?"inventory":"products");
+  });
+});
 function showView() {
   const links = [...document.querySelectorAll("[data-view]")];
   const active = links.find(link => link.hash === location.hash) || links[0];
@@ -113,6 +123,7 @@ function viewOwner(signedIn) {
   if (!signedIn) {
     csrf = "";
     extras.clear();
+    find("create-studio")?.close();
     selectedOrder = undefined;
     orderList = [];
     find("order-search").value = "";
@@ -134,7 +145,10 @@ async function api(path, body) {
   if (body !== undefined) {
     options.method = "POST";
     options.headers = { "Content-Type": "application/json", "X-CSRF-Token": csrf };
-    options.body = JSON.stringify(body);
+    if(body instanceof FormData){
+      delete options.headers["Content-Type"];
+      options.body=body;
+    } else options.body = JSON.stringify(body);
   }
   const response = await fetch(path, options);
   const data = await response.json();
