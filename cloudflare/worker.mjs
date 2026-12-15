@@ -1,3 +1,4 @@
+import { orderPage } from "./order-page.mjs";
 import { studioImage } from "./studio.mjs";
 import originalCatalog from "../catalog-source.json";
 import { admin } from "./admin.mjs";
@@ -88,14 +89,11 @@ export default {
       if (path === "/checkout" && request.method === "GET" && env.ASSETS) {
         return await template(env, request, "/checkout.html", "__POLICY_VERSION__", POLICY_VERSION);
       }
-      if (path.startsWith("/track/") && request.method === "GET") {
-        const result = await track(db, path.slice("/track/".length));
-        if (!result.ok) return result;
-        const order = await result.json();
-        const fields = [order.id, order.status, order.courier, order.tracking_number, order.tentative_delivery_date]
-          .filter(Boolean).map(value => `<li>${escapeHtml(value)}</li>`).join("");
-        return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Order tracking · Mehrab</title><h1>Order tracking</h1><ul>${fields}</ul></html>`,
-          { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+      if ((path.startsWith("/track/") || path.startsWith("/order-confirmed/")) && request.method === "GET") {
+        const confirmed = path.startsWith("/order-confirmed/");
+        const code = path.slice(confirmed ? "/order-confirmed/".length : "/track/".length);
+        const result = await track(db,code);
+        return orderPage(result.ok ? await result.json() : null,code,confirmed);
       }
       if (path.startsWith("/products/") && request.method === "GET" && env.ASSETS) {
         const row = await db.prepare("SELECT name FROM products WHERE slug=? AND available=1").bind(path.slice("/products/".length)).first();

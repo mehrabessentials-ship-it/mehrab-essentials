@@ -120,7 +120,9 @@ form.addEventListener('submit', async event => {
     sessionStorage.setItem('mehrab-checkout-receipt', JSON.stringify(result));
     localStorage.removeItem('mehrab-bag');
     sessionStorage.removeItem('mehrab-checkout-id');
-    confirmation(result);
+    if (/^[A-Za-z0-9_-]{32}$/.test(result.tracking || "")) {
+      location.replace("/order-confirmed/"+result.tracking);
+    } else confirmation(result);
   } catch (error) {
     if (check && submitted) check.reset();
     placing = false;

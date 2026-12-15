@@ -160,7 +160,9 @@ export async function checkout(request, db, originals, env) {
 export async function track(db, tracking) {
   if (!/^[A-Za-z0-9_-]{32}$/.test(tracking)) return json({ error: "Order not found." }, 404);
   const order = await db.prepare(
-    "SELECT id, status, courier, tracking_number, tentative_delivery_date FROM orders WHERE tracking_token = ?",
+    `SELECT id, status, courier, tracking_number, tentative_delivery_date, subtotal,delivery_fee,created,payment,
+      COALESCE((SELECT json_extract(changes,'$.after.delivery_time') FROM order_changes
+        WHERE order_id=orders.id ORDER BY id DESC LIMIT 1),'') AS delivery_time FROM orders WHERE tracking_token = ?`,
   ).bind(tracking).first();
   return order ? json(order) : json({ error: "Order not found." }, 404);
 }

@@ -50,7 +50,7 @@ function chooseOrder(order) {
   if (phone.startsWith("00")) phone = phone.slice(2);
   if (/^03\d{9}$/.test(phone)) phone = "92" + phone.slice(1);
   link.hidden = !/^[1-9]\d{7,14}$/.test(phone);
-  confirmOrder.hidden = link.hidden || ["Cancelled","Delivered"].includes(order.status);
+  confirmOrder.hidden = link.hidden || order.payment==="Paid" || ["Cancelled","Delivered"].includes(order.status);
   confirmOrder.removeAttribute("href");
   if (!link.hidden) {
     const values = {
@@ -58,11 +58,20 @@ function chooseOrder(order) {
       subtotal: money(order.subtotal), delivery_fee: money(order.delivery_fee),
       total: money(order.subtotal + order.delivery_fee), order_datetime: pakistanTime(order.created),
       delivery_address: [order.address, order.city].filter(Boolean).join(", "),
-      delivery_date: order.tentative_delivery_date || "To be confirmed",
+      delivery_date: order.tentative_delivery_date ? new Date(order.tentative_delivery_date+"T00:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}) : "To be confirmed",
+      delivery_time: order.delivery_time ? new Date("2000-01-01T"+order.delivery_time+":00Z").toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"UTC"})+" PKT" : "To be confirmed",
+      tracking_link: /^[A-Za-z0-9_-]{32}$/.test(order.tracking_token || "") ? "Track here 👇\n"+location.origin+"/track/"+order.tracking_token : "",
       tracking: order.tracking_number ? [order.courier, order.tracking_number].filter(Boolean).join(" · ") : "",
     };
     if (!confirmOrder.hidden) {
-      const draft = "Assalam o Alaikum " + order.customer + ", thank you for ordering from Mehrab Essentials. Please confirm your cash-on-delivery order " + order.id + " for " + values.total + " by replying YES. If you did not place this order, please reply NO.";
+      const draft = `Hey ${order.customer} 👋 Your *Mehrab* order is in!
+
+📦 *${order.id}* · *${values.status}*
+💵 Cash on delivery: *${values.total}*
+📅 Estimated delivery: *${values.delivery_date}*
+🕒 Time: *${values.delivery_time}*
+
+Reply *YES* to confirm or *NO* if this wasn’t you. 🤍`;
       confirmOrder.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(draft);
     }
     const template = find("whatsapp-settings").elements.value.value;

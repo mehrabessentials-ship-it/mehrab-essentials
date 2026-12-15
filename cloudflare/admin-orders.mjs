@@ -4,8 +4,8 @@ const statuses = ["New", "Confirmed", "Packed", "Dispatched", "Delivered", "Canc
 const payments = ["Pending", "Paid", "Refunded"];
 const templateKey = "whatsapp_draft_template";
 const placeholders = ["customer", "order_number", "status", "subtotal", "delivery_fee", "total",
-  "order_datetime", "delivery_address", "delivery_date", "tracking"];
-const defaultTemplate = `Hi {customer},
+  "order_datetime", "delivery_address", "delivery_date", "delivery_time", "tracking", "tracking_link"];
+const oldTemplate = `Hi {customer},
 
 Here's an update on your Mehrab order.
 
@@ -18,6 +18,21 @@ Tentative delivery date: {delivery_date}
 {tracking}
 
 Mehrab Essentials`;
+
+const defaultTemplate = `Hey {customer} 👋
+
+A little update on your *Mehrab* order ✨
+*{order_number}*
+
+📦 Status: *{status}*
+💳 Total: *{total}*
+📅 Estimated delivery: *{delivery_date}*
+🕒 Time: *{delivery_time}*
+
+{tracking}
+{tracking_link}
+
+Thanks for choosing *Mehrab Essentials* 🤍`;
 
 async function setting(db, key, fallback) {
   const row = await db.prepare("SELECT value FROM config WHERE key=?").bind(key).first();
@@ -40,7 +55,7 @@ export async function orderAdmin(request, db, path) {
       setting(db, "store_discount", "0"), setting(db, "city_fees", "{}"),
       setting(db, "free_threshold", "0"),
     ]);
-    return json({ template, fee: Number(fee), rate: Number(rate) / 100, cities: JSON.parse(cities), threshold: Number(threshold), placeholders });
+    return json({ template: template.trim()===oldTemplate.trim()?defaultTemplate:template, fee: Number(fee), rate: Number(rate) / 100, cities: JSON.parse(cities), threshold: Number(threshold), placeholders });
   }
 
   if (path === "/admin/settings" && request.method === "POST") {
@@ -82,7 +97,8 @@ export async function orderAdmin(request, db, path) {
   if (path === "/admin/orders" && request.method === "GET") {
     const { results } = await db.prepare(`SELECT id, created, status, subtotal, delivery_fee, revision,
       customer, phone, address, city, email, tracking_number, tentative_delivery_date, courier, payment,
-      paid, lines FROM orders ORDER BY created DESC LIMIT 100`).all();
+      paid, lines, tracking_token, COALESCE((SELECT json_extract(changes,'$.after.delivery_time') FROM order_changes
+        WHERE order_id=orders.id ORDER BY id DESC LIMIT 1),'') AS delivery_time FROM orders ORDER BY created DESC LIMIT 100`).all();
     const counts = await db.prepare(`SELECT COUNT(*) AS total,
       COUNT(CASE WHEN status NOT IN ('Delivered', 'Cancelled') THEN 1 END) AS pending FROM orders`).first();
     return json({ orders: results, ...counts });
@@ -90,6 +106,9 @@ export async function orderAdmin(request, db, path) {
 
   if (path === "/admin/orders" && request.method === "POST") {
     const order = await readJson(request);
+    if (order.delivery_time !== undefined && (typeof order.delivery_time !== 'string' ||
+        !/^(?:([01]\d|2[0-3]):[0-5]\d)?$/.test(order.delivery_time) ||
+        (order.delivery_time && !order.tentative_delivery_date))) throw new InputError("Set a delivery date before adding a time.");
     if (typeof order.id !== "string" || !Number.isInteger(order.revision) ||
         !statuses.includes(order.status) || !payments.includes(order.payment) ||
         !validAmount(order.delivery_fee) || !validAmount(order.paid) ||
