@@ -1,3 +1,4 @@
+import {promotionsAdmin} from "./promotions.mjs";
 import { verify } from "./security.mjs";
 import { reportingAdmin } from "./admin-reports.mjs";
 import { productAdmin } from "./admin-products.mjs";
@@ -69,6 +70,10 @@ export async function admin(request, env, path) {
       LEFT JOIN product_details d ON d.slug=p.slug ORDER BY p.name`).all();
     return json({ products: results.map(row => ({ slug: row.slug, name: row.name,
       sizes: JSON.parse(row.sizes), collectionSlugs: row.data ? JSON.parse(row.data).collectionSlugs : [] })) });
+  }
+  if(path.startsWith("/admin/popups")) {
+    const response=await promotionsAdmin(request,db,path);
+    if(response)return response;
   }
   const reportResponse = await reportingAdmin(request, db, path);
   if (reportResponse) return reportResponse;

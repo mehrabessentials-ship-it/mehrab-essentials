@@ -6,6 +6,7 @@
   <title>Mehrab Admin</title>
   <link rel="stylesheet" href="/admin.css">
   <link rel="stylesheet" href="/cloud-admin.css">
+  <link rel="stylesheet" href="/popups.css">
   <script defer src="/reports.js"></script>
   <script type="module" src="/cloud-admin.js"></script>
 </head>
@@ -32,6 +33,7 @@
         <a href="#reports" data-view="reports">Reports</a>
         <a href="#products" data-view="products">Products</a>
         <a href="#inventory" data-view="inventory">Inventory</a>
+        <a href="#popups" data-view="popups">Pop-up banners</a>
         <a href="#settings" data-view="settings">Store settings</a>
         <a href="#messaging" data-view="messaging">Messaging</a>
       </nav>
@@ -195,6 +197,27 @@
           <p role="alert" id="save-error"></p>
           <div class="tile-actions"><button type="submit">Save product</button><button type="button" id="cancel-product">Cancel</button></div>
         </form></dialog></div></div>
+      </section>
+      <section data-panel="popups" hidden>
+        <div class="promo-row"><h2>Discount ticker</h2><label><input id="ticker-enabled" type="checkbox"> Show above slider</label></div>
+        <div id="ticker-sample"></div>
+        <p>Uses the <a href="#settings">storewide discount</a>. The strip disappears at 0%.</p>
+        <div class="promo-row"><h2>Pop-up banners</h2><button id="new-popup">+ Add banner</button></div>
+        <p>One banner can be active at a time. Visitors see it once per browser tab.</p>
+        <div id="popup-list"></div>
+        <dialog id="popup-editor" aria-labelledby="popup-heading">
+          <form id="popup-form">
+            <h2 id="popup-heading">Add banner</h2>
+            <img id="popup-preview" alt="Your banner preview" hidden>
+            <label>Banner image <input id="popup-upload" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <small>JPG, PNG or WebP · up to 12 MB. The entire image will be shown.</small>
+            <label>Banner name and image description <input id="popup-title" required maxlength="100" placeholder="Eid collection"></label>
+            <label>When clicked <select id="popup-target"><option value="all">Shop all pieces</option><option value="ready">Ready to wear</option><option value="unstitched">Unstitched</option><option value="none">No link</option></select></label>
+            <label><input id="popup-live" type="checkbox" checked> Active · replaces the current pop-up</label>
+            <small id="popup-error" role="alert"></small>
+            <div class="promo-row"><button id="popup-save">Save banner</button><button type="button" id="popup-cancel">Cancel</button></div>
+          </form>
+        </dialog>
       </section>
       <section data-panel="settings" aria-labelledby="discount-title" hidden>
         <h2 id="discount-title">Discounts</h2>

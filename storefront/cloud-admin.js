@@ -1,3 +1,4 @@
+import {setupPopups} from "./popups.js";
 import {setupCheck} from "./verify.js";
 let signInCheck;
 import { setupExtras } from "./cloud-admin-extras.js";
@@ -121,6 +122,7 @@ find("add-listing").onclick=event=>withFeedback(event.currentTarget,async()=>{
     await extras.load(location.hash==="#inventory"?"inventory":"products");
   });
 });
+const popups=setupPopups(find,api,notice,withFeedback);
 function showView() {
   const links = [...document.querySelectorAll("[data-view]")];
   const active = links.find(link => link.hash === location.hash) || links[0];
@@ -132,6 +134,7 @@ function showView() {
     panel.hidden = panel.dataset.panel !== active.dataset.view;
   }
   find("page-title").textContent = active.textContent;
+  if (csrf && active.dataset.view==="popups") popups.load().catch(error=>notice(error.message));
   if (csrf) extras.load(active.dataset.view).catch(error => notice(error.message));
 }
 
@@ -150,6 +153,7 @@ function viewOwner(signedIn) {
   find("owner").hidden = !signedIn;
   if (!signedIn) {
     csrf = "";
+    popups.clear();
     extras.clear();
     find("create-studio")?.close();
     selectedOrder = undefined;

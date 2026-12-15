@@ -14,7 +14,7 @@ const filters = [
   ['waistcoat','Waistcoats', coat],
   ['riwayat','Riwayat-e-Baaft', p => /signature textured/i.test(p.name)]
 ];
-const promoRate = Number(document.querySelector('.offer-strip')?.dataset.rate || 0) / 100;
+const promoRate = typeof storePromo !== 'undefined' && storePromo.ticker ? storePromo.rate : 0;
 const onSale = p => p.inStock && p.originalPrice > p.price && (!promoRate || p.discountPercent === promoRate);
 if (catalog.some(onSale)) filters.push(['sale', 'Sale', onSale]);
 if (typeof adminCollections !== 'undefined') {

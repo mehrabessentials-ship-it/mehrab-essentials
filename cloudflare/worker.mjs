@@ -1,3 +1,4 @@
+import {popupImage} from "./promotions.mjs";
 import { orderPage } from "./order-page.mjs";
 import { studioImage } from "./studio.mjs";
 import originalCatalog from "../catalog-source.json";
@@ -12,7 +13,7 @@ async function publicCatalog(db) {
       LEFT JOIN product_details d ON d.slug = p.slug
       LEFT JOIN product_discounts pd ON pd.slug = p.slug WHERE p.available=1 ORDER BY p.slug`),
     db.prepare("SELECT slug, name FROM shop_collections ORDER BY name"),
-    db.prepare("SELECT value FROM config WHERE key = 'store_discount'"),
+    db.prepare("SELECT key,value FROM config WHERE key IN ('store_discount','ticker_enabled') OR key='popup:'||(SELECT value FROM config WHERE key='active_popup')"),
     db.prepare(`SELECT s.slug, s.size, p.quantity FROM stock s
       JOIN stock_pools p ON p.name = s.pool`),
   ]);
@@ -23,7 +24,10 @@ async function publicCatalog(db) {
     quantities.get(row.slug).set(row.size, row.quantity);
   }
 
-  const defaultRate = Number(settings.results[0]?.value ?? 0);
+  const config = Object.fromEntries(settings.results.map(row=>[row.key,row.value]));
+  const defaultRate = Number(config.store_discount || 0);
+  const active = settings.results.find(row=>row.key.startsWith("popup:"));
+  const promotion = {rate:defaultRate/100,ticker:config.ticker_enabled!=="0",popup:active?JSON.parse(active.value):null};
   const catalog = products.results.map(row => {
     const details = row.data ? JSON.parse(row.data) : originals.get(row.slug);
     const sizes = JSON.parse(row.sizes);
@@ -45,7 +49,7 @@ async function publicCatalog(db) {
       soldOutSizes: sizes.filter(size => sizeStock?.get(size) === 0),
     };
   });
-  return { catalog, adminCollections: Object.fromEntries(collections.results.map(row => [row.slug, row.name])) };
+  return { catalog, promotion, adminCollections: Object.fromEntries(collections.results.map(row => [row.slug, row.name])) };
 }
 
 function escapeHtml(text) {
@@ -72,11 +76,12 @@ export default {
 
     try {
       if(request.method==="GET" && path.startsWith("/media/uploads/studio/")) return await studioImage(db,path);
+      if (request.method==="GET" && path.startsWith("/popup-image/")) return await popupImage(db,path.slice("/popup-image/".length));
       if (path === "/catalog.js") {
         if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
-        const { catalog, adminCollections } = await publicCatalog(db);
+        const { catalog, promotion, adminCollections } = await publicCatalog(db);
         return new Response(
-          `const catalog = ${JSON.stringify(catalog)}; const adminCollections = ${JSON.stringify(adminCollections)};`,
+          `const storePromo = ${JSON.stringify(promotion)}; const catalog = ${JSON.stringify(catalog)}; const adminCollections = ${JSON.stringify(adminCollections)};`,
           { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } },
         );
       }

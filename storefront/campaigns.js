@@ -1,25 +1,64 @@
-const promotion = document.getElementById('promo-modal');
-
-if (promotion) {
-  const key = 'mehrab-promotion-' + promotion.dataset.rate;
-  let shown = false;
-  try { shown = sessionStorage.getItem(key) === '1'; } catch {}
-  const closePromotion = () => promotion.close();
-  promotion.querySelector('.offer-close').addEventListener('click', closePromotion);
-  promotion.querySelector('a').addEventListener('click', closePromotion);
-  promotion.addEventListener('click', event => {
-    if (event.target !== promotion) return;
-    const bounds = promotion.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right ||
-        event.clientY < bounds.top || event.clientY > bounds.bottom) closePromotion();
-  });
-  if (!shown) {
-    setTimeout(() => {
-      if (document.querySelector('dialog[open]') || location.hash) return;
-      promotion.showModal();
-      try { sessionStorage.setItem(key,'1'); } catch {}
-    }, 1100);
+function buildTicker(rate){
+  const hero=document.querySelector(".hero-slider");
+  if(!hero || !rate)return;
+  const bar=document.createElement("div");
+  bar.className="offer-strip discount-ticker";
+  const link=document.createElement("a");
+  link.href="#shop";link.dataset.category=catalog.some(p=>p.inStock && p.originalPrice>p.price && p.discountPercent===rate)?"sale":"all";
+  link.setAttribute("aria-label","Shop the sale · "+rate+"% off");
+  const track=document.createElement("span");
+  track.setAttribute("aria-hidden","true");track.className="ticker-track";
+  for(let i=0;i<2;i++){
+    const segment=document.createElement("span");
+    for(let j=0;j<5;j++){
+      const text=document.createElement("span");
+      text.textContent=rate+"% OFF   ·   Shop the sale";
+      segment.append(text);
+    }
+    track.append(segment);
   }
+  link.append(track);
+  const pause=document.createElement("button");
+  pause.type="button";
+  function setPaused(value){
+    bar.classList.toggle("paused",value);
+    pause.setAttribute("aria-label",value?"Play ticker":"Pause ticker");
+    pause.textContent=value?"▶":"Ⅱ";
+  }
+  setPaused(matchMedia("(prefers-reduced-motion: reduce)").matches);
+  pause.onclick=()=>setPaused(!bar.classList.contains("paused"));
+  bar.append(link,pause);hero.before(bar);
+}
+
+function showBanner(banner){
+  if(!banner || location.hash)return;
+  const key="mehrab-popup-"+banner.version;
+  try{if(sessionStorage.getItem(key))return;}catch{}
+  const modal=document.createElement("dialog");
+  modal.className="image-offer";modal.setAttribute("aria-label",banner.title);
+  const close=document.createElement("button");
+  close.type="button";close.setAttribute("aria-label","Close banner");close.textContent="×";
+  const image=document.createElement("img");
+  image.alt=banner.title;
+  const content=document.createElement(banner.target==="none"?"div":"a");
+  if(banner.target!=="none"){
+    content.href="#shop";content.dataset.category=banner.target;
+    content.onclick=()=>modal.close();
+  }
+  content.append(image);modal.append(close,content);
+  close.onclick=()=>modal.close();
+  modal.onclick=e=>{if(e.target===modal)modal.close();};
+  modal.onclose=()=>modal.remove();
+  image.onload=()=>setTimeout(()=>{
+    if(location.hash||document.querySelector("dialog[open]"))return;
+    document.body.append(modal);modal.showModal();
+    try{sessionStorage.setItem(key,"1");}catch{}
+  },1100);
+  image.src="/popup-image/"+banner.id+"?v="+banner.version;
+}
+if(typeof storePromo!=="undefined"){
+  if(storePromo.ticker)buildTicker(storePromo.rate);
+  showBanner(storePromo.popup);
 }
 
 const slider = document.querySelector('.hero-slider');
