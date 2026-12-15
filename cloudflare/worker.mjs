@@ -13,7 +13,7 @@ async function publicCatalog(db) {
       LEFT JOIN product_details d ON d.slug = p.slug
       LEFT JOIN product_discounts pd ON pd.slug = p.slug WHERE p.available=1 ORDER BY p.slug`),
     db.prepare("SELECT slug, name FROM shop_collections ORDER BY name"),
-    db.prepare("SELECT key,value FROM config WHERE key IN ('store_discount','ticker_enabled') OR key='popup:'||(SELECT value FROM config WHERE key='active_popup')"),
+    db.prepare("SELECT key,value FROM config WHERE key IN ('store_discount','ticker_enabled','ticker_message') OR key='popup:'||(SELECT value FROM config WHERE key='active_popup')"),
     db.prepare(`SELECT s.slug, s.size, p.quantity FROM stock s
       JOIN stock_pools p ON p.name = s.pool`),
   ]);
@@ -27,7 +27,7 @@ async function publicCatalog(db) {
   const config = Object.fromEntries(settings.results.map(row=>[row.key,row.value]));
   const defaultRate = Number(config.store_discount || 0);
   const active = settings.results.find(row=>row.key.startsWith("popup:"));
-  const promotion = {rate:defaultRate/100,ticker:config.ticker_enabled!=="0",popup:active?JSON.parse(active.value):null};
+  const promotion = {rate:defaultRate/100,message:config.ticker_message||'',ticker:config.ticker_enabled!=="0",popup:active?JSON.parse(active.value):null};
   const catalog = products.results.map(row => {
     const details = row.data ? JSON.parse(row.data) : originals.get(row.slug);
     const sizes = JSON.parse(row.sizes);
@@ -77,6 +77,8 @@ export default {
     try {
       if(request.method==="GET" && path.startsWith("/media/uploads/studio/")) return await studioImage(db,path);
       if (request.method==="GET" && path.startsWith("/popup-image/")) return await popupImage(db,path.slice("/popup-image/".length));
+      if ((path==="/size-guide" || path==="/size-guide/") && request.method==="GET")
+        return env.ASSETS.fetch(new URL("/size-guide.html",request.url));
       if (path === "/catalog.js") {
         if (request.method !== "GET") return json({ error: "Method not allowed." }, 405, { Allow: "GET" });
         const { catalog, promotion, adminCollections } = await publicCatalog(db);

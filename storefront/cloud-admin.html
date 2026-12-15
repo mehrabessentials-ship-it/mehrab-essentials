@@ -199,9 +199,13 @@
         </form></dialog></div></div>
       </section>
       <section data-panel="popups" hidden>
-        <div class="promo-row"><h2>Discount ticker</h2><label><input id="ticker-enabled" type="checkbox"> Show above slider</label></div>
-        <div id="ticker-sample"></div>
-        <p>Uses the <a href="#settings">storewide discount</a>. The strip disappears at 0%.</p>
+        <div class="promo-row"><h2>Announcement ticker</h2><label><input id="ticker-enabled" type="checkbox"> Show above slider</label></div>
+        <form id="ticker-form">
+          <label>Custom message<input id="ticker-message" type="text" maxlength="240" dir="auto" placeholder="Free delivery across Pakistan this weekend"></label>
+          <small>Your message replaces the discount text, even at 0% off. Clear and save to restore the <a href="#settings">automatic discount</a>.</small>
+          <div id="ticker-sample" dir="auto"></div>
+          <div class="promo-row"><button type="submit">Save message</button><button id="ticker-reset" type="submit">Use automatic discount</button></div>
+        </form>
         <div class="promo-row"><h2>Pop-up banners</h2><button id="new-popup">+ Add banner</button></div>
         <p>One banner can be active at a time. Visitors see it once per browser tab.</p>
         <div id="popup-list"></div>

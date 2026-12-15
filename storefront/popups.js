@@ -60,20 +60,41 @@ export function setupPopups(find,api,notice,withFeedback){
     item.dataset.active=String(b.active);
     actions.append(change,toggle);item.append(photo,name,state,actions);return item;
   }
+  const message=find("ticker-message"), sample=find("ticker-sample"), tickerForm=find("ticker-form");
+  let rate=0, dirty=false;
+  function previewTicker(){
+    const custom=message.value.trim();
+    sample.textContent=!ticker.checked?"Ticker off":custom || (rate>0?rate+"% OFF  ·  Shop the sale":"No announcement at 0% discount");
+    sample.classList.toggle("running",ticker.checked && Boolean(custom || rate>0));
+  }
+  message.oninput=()=>{dirty=true;previewTicker();};
+  tickerForm.onsubmit=e=>{
+    e.preventDefault();
+    const reset=e.submitter===find("ticker-reset");
+    withFeedback(tickerForm.querySelector("button"),async()=>{
+      const value=reset?"":message.value.trim();
+      message.disabled=find("ticker-reset").disabled=true;
+      try{
+        await api("/admin/popups",{message:value});
+        dirty=false;message.value=value;previewTicker();
+        notice(ticker.checked?"Ticker saved.":"Saved. Enable the ticker to show it.");
+      }finally{message.disabled=find("ticker-reset").disabled=false;}
+    });
+  };
   async function load(){
     const seq=++revision;
     const data=await api("/admin/popups");
     if(seq!==revision)return;
     ticker.checked=data.ticker;
-    const sample=find("ticker-sample");
-    sample.textContent=!data.ticker?"Ticker off":data.rate>0?data.rate+"% OFF  ·  Shop the sale":"Set a storewide discount to show the ticker";
-    sample.classList.toggle("running",data.ticker && data.rate>0);
+    rate=data.rate;
+    if(!dirty)message.value=data.message||"";
+    previewTicker();
     list.replaceChildren(...data.banners.map(card));
     if(!data.banners.length)list.textContent="No banners yet. Add an image to get started.";
   }
   ticker.onchange=()=>withFeedback(ticker,async()=>{
     try{await api("/admin/popups",{ticker:ticker.checked});}
-    catch(e){ticker.checked=!ticker.checked;throw e;}
+    catch(e){ticker.checked=!ticker.checked;previewTicker();throw e;}
     await load();notice("Ticker updated.");
   });
   form.onsubmit=async e=>{
@@ -92,5 +113,5 @@ export function setupPopups(find,api,notice,withFeedback){
     }catch(e){if(dialog.open)error.textContent=e.message;else notice(e.message);}
     finally{save.disabled=find("popup-cancel").disabled=false;}
   };
-  return {load,clear(){revision++;dialog.close();list.replaceChildren();}};
+  return {load,clear(){revision++;dirty=false;message.value="";dialog.close();list.replaceChildren();}};
 }

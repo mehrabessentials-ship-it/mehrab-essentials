@@ -2,7 +2,9 @@
 .promo-row label,#popup-form input[type=checkbox]{width:auto;margin:0}
 [data-panel=popups] .promo-row label{display:flex;align-items:center;gap:8px}
 [data-panel=popups] input[type=checkbox]{width:18px;height:18px;accent-color:#184c43}
-#ticker-sample{padding:12px;text-align:center;background:#eef3f2;border-radius:6px;margin:15px 0 6px}
+#ticker-form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#ticker-message{width:100%;box-sizing:border-box}
+#ticker-sample{overflow-wrap:anywhere;padding:12px;text-align:center;background:#eef3f2;border-radius:6px;margin:15px 0 6px}
 #ticker-sample.running{background:#921c2c;color:white}
 [data-panel=popups] p{margin:8px 0 24px;color:#546862}
 [data-panel=popups] p a{text-decoration:underline}

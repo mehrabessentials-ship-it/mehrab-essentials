@@ -1,18 +1,24 @@
-function buildTicker(rate){
+function buildTicker(rate,message=""){
   const hero=document.querySelector(".hero-slider");
-  if(!hero || !rate)return;
+  if(!hero || (!rate && !message))return;
   const bar=document.createElement("div");
   bar.className="offer-strip discount-ticker";
-  const link=document.createElement("a");
+  const link=document.createElement(message?"div":"a");
+  if(message){
+    link.className="ticker-info";
+    link.setAttribute("role","note");
+    link.setAttribute("aria-label",message);
+  }else{
   link.href="#shop";link.dataset.category=catalog.some(p=>p.inStock && p.originalPrice>p.price && p.discountPercent===rate)?"sale":"all";
   link.setAttribute("aria-label","Shop the sale · "+rate+"% off");
+  }
   const track=document.createElement("span");
   track.setAttribute("aria-hidden","true");track.className="ticker-track";
   for(let i=0;i<2;i++){
     const segment=document.createElement("span");
     for(let j=0;j<5;j++){
       const text=document.createElement("span");
-      text.textContent=rate+"% OFF   ·   Shop the sale";
+      text.dir="auto";text.textContent=message || rate+"% OFF   ·   Shop the sale";
       segment.append(text);
     }
     track.append(segment);
@@ -28,6 +34,10 @@ function buildTicker(rate){
   setPaused(matchMedia("(prefers-reduced-motion: reduce)").matches);
   pause.onclick=()=>setPaused(!bar.classList.contains("paused"));
   bar.append(link,pause);hero.before(bar);
+  if(message){
+    const adjust=()=>{track.style.animationDuration=Math.max(18,track.scrollWidth/100)+"s";};
+    adjust();window.addEventListener("resize",adjust);
+  }
 }
 
 function showBanner(banner){
@@ -57,7 +67,7 @@ function showBanner(banner){
   image.src="/popup-image/"+banner.id+"?v="+banner.version;
 }
 if(typeof storePromo!=="undefined"){
-  if(storePromo.ticker)buildTicker(storePromo.rate);
+  if(storePromo.ticker)buildTicker(storePromo.rate,storePromo.message);
   showBanner(storePromo.popup);
 }
 

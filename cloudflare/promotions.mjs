@@ -22,16 +22,19 @@ export async function promotionsAdmin(request,db,path) {
   if(request.method==="GET" && path.startsWith("/admin/popups/"))return popupImage(db,path.slice(14),true);
   if(path!=="/admin/popups")return null;
   if(request.method==="GET"){
-    const {results}=await db.prepare("SELECT key,value FROM config WHERE key GLOB 'popup:*' OR key IN ('active_popup','store_discount','ticker_enabled')").all();
+    const {results}=await db.prepare("SELECT key,value FROM config WHERE key GLOB 'popup:*' OR key IN ('active_popup','store_discount','ticker_enabled','ticker_message')").all();
     const cfg=Object.fromEntries(results.map(r=>[r.key,r.value]));
-    return json({rate:Number(cfg.store_discount||0)/100,ticker:cfg.ticker_enabled!=="0",
+    return json({rate:Number(cfg.store_discount||0)/100,message:cfg.ticker_message||'',ticker:cfg.ticker_enabled!=="0",
       banners:results.filter(r=>r.key.startsWith(prefix)).map(r=>JSON.parse(r.value))
         .map(b=>({...b,active:cfg.active_popup===b.id})).sort((a,b)=>Number(b.active)-Number(a.active)||b.updated-a.updated)});
   }
   if(request.method!=="POST")return null;
   if(request.headers.get("content-type")?.startsWith("application/json")){
-    const {id,active,ticker}=await readJson(request);
-    if(typeof ticker==="boolean")await set(db,"ticker_enabled",ticker?"1":"0").run();
+    const {id,active,ticker,message}=await readJson(request);
+    if(message!==undefined){
+      if(typeof message!=="string"||message.length>240)throw new InputError("Use up to 240 characters.");
+      await set(db,"ticker_message",message.trim()).run();
+    } else if(typeof ticker==="boolean")await set(db,"ticker_enabled",ticker?"1":"0").run();
     else {
       if(!valid(id)||typeof active!=="boolean"||!await get(db,id))throw new InputError("Choose a saved banner.");
       if(active){
