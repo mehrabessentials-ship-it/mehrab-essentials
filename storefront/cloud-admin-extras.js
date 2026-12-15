@@ -73,9 +73,10 @@ export function setupExtras({ find, api, notice, withFeedback, addRow, money }) 
     }
     if (view === "products") {
       ({ products } = await api("/admin/products"));
+      find("collection-count").textContent = products.filter(p=>p.available).length+" active / "+products.length+" total listings";
       const select = product.elements.slug;
       const current = select.value;
-      select.replaceChildren(...products.map(item => new Option(`${item.name} · ${item.slug}`, item.slug)));
+      select.replaceChildren(...products.map(item => new Option(`${item.available ? "Active" : "Inactive"} · ${item.name} · ${item.slug}`, item.slug)));
       if (products.some(item => item.slug === current)) select.value = current;
       fillProduct();
     }
@@ -103,6 +104,18 @@ export function setupExtras({ find, api, notice, withFeedback, addRow, money }) 
       notice(`Imported ${imported} sales rows. Skipped ${skipped} existing rows.`);
     });
   });
+  const bulk=find("bulk-visibility");
+  bulk.addEventListener("click",event=>{
+    const button=event.target.closest("button[data-set]");
+    if(!button)return;
+    const mode=button.dataset.set, scope=mode==="restore"?"restore":bulk.elements.scope.value;
+    const label=scope==="restore"?"Restore the original visibility and hide the new collection":button.textContent+" for "+bulk.elements.scope.selectedOptions[0].text;
+    if(!confirm(label+"? Orders and quantities will stay unchanged."))return;
+    withFeedback(button,async()=>{
+      await api("/admin/products",{scope,available:mode==="1"});
+      await load("products");notice("Visibility updated.");
+    });
+  });
   product.elements.slug.addEventListener("change", fillProduct);
   product.addEventListener("submit", event => {
     event.preventDefault();
@@ -126,3 +139,4 @@ export function setupExtras({ find, api, notice, withFeedback, addRow, money }) 
     window.dispatchEvent(new Event("mehrab:clear-reports"));
   } };
 }
+

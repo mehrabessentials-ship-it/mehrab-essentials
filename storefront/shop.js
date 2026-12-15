@@ -22,6 +22,17 @@ if (typeof adminCollections !== 'undefined') {
     filters.push(['custom-' + slug, label, p => has(p,'custom-' + slug)]);
   }
 }
+const collarLink = document.querySelector(".hero-charcoal a.cta");
+if(collarLink){const active=catalog.find(p=>collarStyle(p));collarLink.href=active?"/products/"+active.slug:"#shop";}
+for(const [category,visible] of [["waistcoat",catalog.some(coat)],["riwayat",catalog.some(p=>has(p,"riwayat") || /signature textured/i.test(p.name))]]){
+  if(!visible){
+    for(const link of document.querySelectorAll('[data-category="'+category+'"]')){
+      link.dataset.category="all";link.textContent="Shop all pieces";
+      if(link.closest("nav"))link.hidden=true;
+    }
+    const i=filters.findIndex(f=>f[0]===category);if(i>=0)filters.splice(i,1);
+  }
+}
 const featuredSlugs = [
   'mehrab-signature-textured-navy-blue-shirt-collar-shalwar-kameez',
   'mehrab-signature-textured-off-white-sherwani-collar-shalwar-kameez',
@@ -64,7 +75,7 @@ function card(p) {
 }
 
 function renderFeatured() {
-  $('featured-products').innerHTML = groupProducts(featuredSlugs.map(find).filter(Boolean)).map(card).join('');
+  $('featured-products').innerHTML = groupProducts([...featuredSlugs.map(find).filter(Boolean), ...catalog.filter(p=>p.isNew && !unstitched(p)), ...catalog]).slice(0,4).map(card).join('');
 }
 
 function renderCatalog() {
@@ -177,4 +188,5 @@ for (const fabric of [...new Set(catalog.map(p => p.fabric).filter(Boolean))].so
 updateCount();
 renderCatalog();
 renderFeatured();
+
 

@@ -8,7 +8,7 @@ async function publicCatalog(db) {
   const [products, collections, settings, stock] = await db.batch([
     db.prepare(`SELECT p.*, d.data, pd.rate FROM products p
       LEFT JOIN product_details d ON d.slug = p.slug
-      LEFT JOIN product_discounts pd ON pd.slug = p.slug ORDER BY p.slug`),
+      LEFT JOIN product_discounts pd ON pd.slug = p.slug WHERE p.available=1 ORDER BY p.slug`),
     db.prepare("SELECT slug, name FROM shop_collections ORDER BY name"),
     db.prepare("SELECT value FROM config WHERE key = 'store_discount'"),
     db.prepare(`SELECT s.slug, s.size, p.quantity FROM stock s
@@ -96,7 +96,7 @@ export default {
           { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
       }
       if (path.startsWith("/products/") && request.method === "GET" && env.ASSETS) {
-        const row = await db.prepare("SELECT name FROM products WHERE slug=?").bind(path.slice("/products/".length)).first();
+        const row = await db.prepare("SELECT name FROM products WHERE slug=? AND available=1").bind(path.slice("/products/".length)).first();
         if (row) return await template(env, request, "/product.html", "__PRODUCT_NAME__", row.name);
         return json({ error: "Product not found." }, 404);
       }
@@ -114,3 +114,4 @@ export default {
     }
   },
 };
+

@@ -8,7 +8,17 @@ export async function productAdmin(request, db, path) {
     return json({ products: results });
   }
   if (request.method !== "POST") return null;
-  const { slug, price, available, rate } = await readJson(request);
+  const { slug, price, available, rate, scope } = await readJson(request);
+  if (scope !== undefined) {
+    if (!["new","previous","restore"].includes(scope) || typeof available !== "boolean")
+      throw new InputError("Choose a collection and status.");
+    const sql = scope === "restore"
+      ? "UPDATE products SET available=COALESCE((SELECT previous FROM collection16_status c WHERE c.slug=products.slug),0) WHERE slug IN (SELECT slug FROM collection16_status)"
+      : "UPDATE products SET available=? WHERE slug IN (SELECT slug FROM collection16_status WHERE previous IS " + (scope === "new" ? "NULL)" : "NOT NULL)");
+    const statement = db.prepare(sql);
+    const result = await (scope === "restore" ? statement : statement.bind(Number(available))).run();
+    return json({ saved:true, count:result.meta.changes });
+  }
   if (typeof slug !== "string" || !/^[a-z0-9-]{1,160}$/.test(slug) ||
       !Number.isInteger(price) || price < 1 || price > 1000000 || typeof available !== "boolean" ||
       (rate !== null && (!Number.isInteger(rate) || rate < 0 || rate > 10000))) {
@@ -25,3 +35,4 @@ export async function productAdmin(request, db, path) {
   if (!product.meta.changes) return json({ error: "Product not found." }, 404);
   return json({ saved: true });
 }
+
