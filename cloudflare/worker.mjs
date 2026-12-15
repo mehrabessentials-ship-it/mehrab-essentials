@@ -84,7 +84,7 @@ export default {
         if (!/^[0-9]{1,10}$/.test(raw)) throw new InputError("Invalid subtotal.");
         return json({ fee: await delivery(db, (url.searchParams.get("city") || "").trim().slice(0, 60), Number(raw)) });
       }
-      if (path === "/checkout" && request.method === "POST") return await checkout(request, db, originals);
+      if (path === "/checkout" && request.method === "POST") return await checkout(request, db, originals, env);
       if (path === "/checkout" && request.method === "GET" && env.ASSETS) {
         return await template(env, request, "/checkout.html", "__POLICY_VERSION__", POLICY_VERSION);
       }
@@ -116,4 +116,3 @@ export default {
     }
   },
 };
-

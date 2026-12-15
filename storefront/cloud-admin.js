@@ -1,3 +1,5 @@
+import {setupCheck} from "./verify.js";
+let signInCheck;
 import { setupExtras } from "./cloud-admin-extras.js";
 
 const find = id => document.getElementById(id);
@@ -37,10 +39,19 @@ function chooseOrder(order) {
     if (field.name) field.value = order[field.name];
   }
   const link = find("order-whatsapp");
+  let confirmOrder = find("confirm-cod");
+  if (!confirmOrder) {
+    confirmOrder = link.cloneNode(false);
+    confirmOrder.id = "confirm-cod";
+    confirmOrder.textContent = "Confirm COD via WhatsApp";
+    link.after(document.createTextNode(" "),confirmOrder);
+  }
   let phone = order.phone.replace(/\D/g, "");
   if (phone.startsWith("00")) phone = phone.slice(2);
   if (/^03\d{9}$/.test(phone)) phone = "92" + phone.slice(1);
   link.hidden = !/^[1-9]\d{7,14}$/.test(phone);
+  confirmOrder.hidden = link.hidden || ["Cancelled","Delivered"].includes(order.status);
+  confirmOrder.removeAttribute("href");
   if (!link.hidden) {
     const values = {
       customer: order.customer, order_number: order.id, status: order.status,
@@ -50,6 +61,10 @@ function chooseOrder(order) {
       delivery_date: order.tentative_delivery_date || "To be confirmed",
       tracking: order.tracking_number ? [order.courier, order.tracking_number].filter(Boolean).join(" · ") : "",
     };
+    if (!confirmOrder.hidden) {
+      const draft = "Assalam o Alaikum " + order.customer + ", thank you for ordering from Mehrab Essentials. Please confirm your cash-on-delivery order " + order.id + " for " + values.total + " by replying YES. If you did not place this order, please reply NO.";
+      confirmOrder.href = "https://wa.me/" + phone + "?text=" + encodeURIComponent(draft);
+    }
     const template = find("whatsapp-settings").elements.value.value;
     const message = template.replace(/\{([a-z_]+)\}/g, (match, key) => values[key] ?? match);
     link.href = `https://wa.me/${phone}?text=${encodeURIComponent(message.trim())}`;
@@ -119,6 +134,10 @@ function viewOwner(signedIn) {
   find("login-header").hidden = signedIn;
   if (signedIn) showView();
   find("login").hidden = signedIn;
+  if (signedIn) {
+    signInCheck?.remove();
+    signInCheck = undefined;
+  } else if (!signInCheck) signInCheck = setupCheck(login.querySelector("button"), "admin_login");
   find("owner").hidden = !signedIn;
   if (!signedIn) {
     csrf = "";
@@ -132,6 +151,7 @@ function viewOwner(signedIn) {
     find("order-customer").replaceChildren();
     find("order-form-title").replaceChildren();
     find("order-items").replaceChildren();
+    find("confirm-cod")?.removeAttribute("href");
     find("order-whatsapp").removeAttribute("href");
     stockForm.hidden = true;
     stockForm.reset();
@@ -315,7 +335,10 @@ for (const [id, key, convert] of settingForms) {
 login.addEventListener("submit", event => {
   event.preventDefault();
   withFeedback(login.querySelector("button"), async () => {
-    const session = await api("/admin/login", Object.fromEntries(new FormData(login)));
+    if (!signInCheck) throw new Error("Wait for the security check.");
+    const verification = signInCheck.take();
+    const session = await api("/admin/login", {...Object.fromEntries(new FormData(login)),verification})
+      .catch(error => {signInCheck.reset();throw error;});
     csrf = session.csrf;
     login.elements.password.value = "";
     viewOwner(true);
@@ -366,5 +389,6 @@ try {
   viewOwner(true);
   await refresh();
 } catch (error) {
+  if (!csrf) viewOwner(false);
   if (error.message !== "Sign in first.") notice(error.message);
 }

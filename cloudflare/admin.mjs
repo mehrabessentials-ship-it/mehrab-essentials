@@ -1,3 +1,4 @@
+import { verify } from "./security.mjs";
 import { reportingAdmin } from "./admin-reports.mjs";
 import { productAdmin } from "./admin-products.mjs";
 import { orderAdmin } from "./admin-orders.mjs";
@@ -24,6 +25,9 @@ export async function admin(request, env, path) {
     if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 16) {
       return json({ error: "Admin credentials are not configured." }, 503);
     }
+    const body = await readJson(request);
+    const denied = await verify(request,env,"admin_login",body?.verification);
+    if (denied) return denied;
     const client = await digest(env.ADMIN_PASSWORD + "|" + (request.headers.get("CF-Connecting-IP") || "local"));
     const interval = Math.floor(Date.now() / 900000);
     const limit = await db.prepare(`INSERT INTO cloud_login_attempts(client,window,attempts)
@@ -31,7 +35,6 @@ export async function admin(request, env, path) {
       attempts = CASE WHEN window=excluded.window THEN MIN(attempts+1,6) ELSE 1 END,
       window=excluded.window RETURNING attempts`).bind(client, interval).first();
     if (limit.attempts > 5) return json({ error: "Try again in 15 minutes." }, 429);
-    const body = await readJson(request);
     if (body.username !== "owner" || typeof body.password !== "string" ||
         body.password.length > 256 || !await passwordMatches(body.password, env.ADMIN_PASSWORD)) {
       return json({ error: "Invalid credentials." }, 401);

@@ -1,3 +1,4 @@
+import { checkoutLimit, fingerprint, verify } from "./security.mjs";
 export const POLICY_VERSION = "2026-08-31";
 
 export class InputError extends Error {}
@@ -60,8 +61,12 @@ function receipt(row, status) {
   return json({ id: row.id, subtotal: row.subtotal, fee: row.initial_fee, tracking: row.tracking_token }, status);
 }
 
-export async function checkout(request, db, originals) {
+export async function checkout(request, db, originals, env) {
+  const limit = await checkoutLimit(request,env);
+  if (limit) return limit;
   const payload = await readJson(request);
+  const denied = await verify(request,env,"checkout",payload?.verification);
+  if (denied) return denied;
   if (payload.policy_acceptance !== POLICY_VERSION) throw new InputError("Accept the Terms and Privacy Policy before ordering.");
   const idempotencyKey = requiredText(payload.requestId, 24, 64);
   if (!/^[a-zA-Z0-9-]+$/.test(idempotencyKey)) throw new InputError("Invalid checkout request.");
@@ -113,14 +118,38 @@ export async function checkout(request, db, originals) {
   const tracking = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))))
     .replaceAll("+", "-").replaceAll("/", "_");
   const created = new Date().toISOString();
+  // Normalize the cart so reordered and split lines have the same short-lived key.
+  const counts = new Map();
+  for (const line of lines) {
+    const key = JSON.stringify([line.slug,line.size]);
+    counts.set(key,(counts.get(key)||0)+line.qty);
+  }
+  const number = phone.replace(/\D/g,"").replace(/^00/,"").replace(/^0(?=3\d{9}$)/,"92");
+  const signature = await fingerprint(env.TURNSTILE_SECRET,[number,[...counts].sort()]);
+  await db.prepare(`CREATE TABLE IF NOT EXISTS recent_checkouts (
+    signature TEXT PRIMARY KEY, order_id TEXT NOT NULL, expires INTEGER NOT NULL)`).run();
   try {
-    const result = await db.prepare(`INSERT INTO orders
+    // D1 batches run transactionally. A stock trigger failure also rolls back the guard.
+    const insert = db.prepare(`INSERT INTO orders
       (id, request_id, created, customer, phone, address, lines, subtotal, initial_fee, delivery_fee,
        email, city, tracking_token, policy_version, policy_accepted_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(request_id) DO NOTHING`)
+      SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
+      WHERE NOT EXISTS (SELECT 1 FROM recent_checkouts WHERE signature=?)
+      ON CONFLICT(request_id) DO NOTHING`)
       .bind(id, idempotencyKey, created, customer, phone, address, JSON.stringify(lines), subtotal, fee, fee,
-        email, city, tracking, POLICY_VERSION, created).run();
-    if (!result.meta.changes) return receipt(await existingQuery(), 200);
+        email, city, tracking, POLICY_VERSION, created, signature);
+    const [,result] = await db.batch([
+      db.prepare(`DELETE FROM recent_checkouts WHERE expires<=unixepoch()
+        OR order_id IN (SELECT id FROM orders WHERE status='Cancelled' AND id=recent_checkouts.order_id)`),
+      insert,
+      db.prepare(`INSERT INTO recent_checkouts(signature,order_id,expires)
+        SELECT ?,id,unixepoch()+300 FROM orders WHERE id=? AND request_id=?`).bind(signature,id,idempotencyKey)
+    ]);
+    if (!result.meta.changes) {
+      const prior = await existingQuery();
+      if (prior) return receipt(prior,200);
+      return json({error:"A matching order was placed in the last 5 minutes. Check your confirmation before ordering again."},409);
+    }
   } catch (error) {
     if (String(error).includes("mehrab_insufficient_stock")) return json({ error: "An item in your bag is out of stock." }, 409);
     throw error;

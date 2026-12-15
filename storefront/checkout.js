@@ -15,6 +15,10 @@ const original = items.reduce((sum, item) => {
   const product = products.get(item.slug);
   return sum + (product?.originalPrice ?? product?.price ?? 0) * item.qty;
 }, 0);
+let check;
+if (items.length) import('/verify.js').then(({setupCheck}) => {
+  check = setupCheck(button,'checkout');
+}).catch(() => { message.textContent = 'Verification unavailable. Refresh this page.'; });
 const acceptance = form.elements.policy_acceptance;
 const previous = read(sessionStorage, 'mehrab-checkout-receipt', null);
 let fee;
@@ -98,14 +102,18 @@ form.addEventListener('submit', async event => {
   placing = true;
   button.disabled = true;
   message.textContent = 'Placing your order…';
+  let submitted = false;
   const requestId = sessionStorage.getItem('mehrab-checkout-id') || crypto.randomUUID();
   sessionStorage.setItem('mehrab-checkout-id', requestId);
   try {
     const details = Object.fromEntries(new FormData(form));
+    if (!check) throw new Error('Waiting for verification. Refresh if the check does not appear.');
+    const verification = check.take();
+    submitted = true;
     const response = await fetch('/checkout', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({...details, items, expectedTotal: subtotal + fee, requestId})
+      body: JSON.stringify({...details, verification, items, expectedTotal: subtotal + fee, requestId})
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Order could not be placed.');
@@ -114,6 +122,7 @@ form.addEventListener('submit', async event => {
     sessionStorage.removeItem('mehrab-checkout-id');
     confirmation(result);
   } catch (error) {
+    if (check && submitted) check.reset();
     placing = false;
     message.textContent = error.message || 'Could not place your order. Please try again.';
     button.disabled = placing || fee === undefined || !acceptance.checked;
