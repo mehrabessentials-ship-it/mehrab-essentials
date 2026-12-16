@@ -127,6 +127,11 @@ find("add-listing").onclick=event=>withFeedback(event.currentTarget,async()=>{
 });
 const loadSeo=setupSeo(find,api);
 const popups=setupPopups(find,api,notice,withFeedback);
+async function loadTraffic(){
+  const {renderTraffic}=await import('./traffic.js');
+  return renderTraffic(api);
+}
+find('traffic-range').onchange=()=>loadTraffic().catch(e=>notice(e.message));
 function showView() {
   const links = [...document.querySelectorAll("[data-view]")];
   const active = links.find(link => link.hash === location.hash) || links[0];
@@ -138,6 +143,7 @@ function showView() {
     panel.hidden = panel.dataset.panel !== active.dataset.view;
   }
   find("page-title").textContent = active.textContent;
+  if(csrf && active.dataset.view==="traffic")loadTraffic().catch(e=>notice(e.message));
   if (csrf && active.dataset.view==="seo") loadSeo().catch(error=>notice(error.message));
   if (csrf && active.dataset.view==="popups") popups.load().catch(error=>notice(error.message));
   if (csrf) extras.load(active.dataset.view).catch(error => notice(error.message));
@@ -158,6 +164,7 @@ function viewOwner(signedIn) {
   find("owner").hidden = !signedIn;
   if (!signedIn) {
     csrf = "";
+    find("traffic-body").replaceChildren();
     popups.clear();
     extras.clear();
     find("create-studio")?.close();

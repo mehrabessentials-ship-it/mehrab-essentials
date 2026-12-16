@@ -44,7 +44,7 @@ const load = (key, fallback) => {
   catch { return fallback; }
 };
 const save = (key, value) => {
-  try { localStorage.setItem('mehrab-' + key, JSON.stringify(value)); }
+  try { localStorage.setItem('mehrab-' + key, JSON.stringify(value)); if(key==='bag')window.dispatchEvent(new Event('mehrab:bag')); }
   catch { /* The shop still works in this tab. */ }
 };
 let wishlist = groupProducts(load('saved', []).map(find).filter(Boolean)).map(p=>p.slug);

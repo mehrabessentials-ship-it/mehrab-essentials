@@ -78,11 +78,20 @@ export async function checkout(request, db, originals, env) {
   const email = requiredText(payload.email ?? "", 0, 254);
   if (email && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) throw new InputError("Enter a valid email.");
   if (!Array.isArray(payload.items) || !payload.items.length || payload.items.length > 30) throw new InputError("Check your bag.");
+  async function confirmed(row,status){
+    if(payload.metrics){
+      try {
+        const {complete}=await import('./traffic.mjs');
+        await complete(db,payload.metrics);
+      } catch { console.warn('Shop metrics unavailable'); }
+    }
+    return receipt(row,status);
+  }
   const existingQuery = () => db.prepare(
     "SELECT COALESCE((SELECT number FROM order_numbers WHERE order_id=orders.id ORDER BY seq DESC LIMIT 1),orders.id) AS id, subtotal, initial_fee, tracking_token FROM orders WHERE request_id = ?",
   ).bind(idempotencyKey).first();
   const existing = await existingQuery();
-  if (existing) return receipt(existing, 200);
+  if (existing) return confirmed(existing, 200);
   const items = payload.items.map(item => {
     if (!item || typeof item.slug !== "string" || !/^[a-z0-9-]{1,160}$/.test(item.slug) ||
         !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 20 ||
@@ -147,7 +156,7 @@ export async function checkout(request, db, originals, env) {
     ]);
     if (!result.meta.changes) {
       const prior = await existingQuery();
-      if (prior) return receipt(prior,200);
+      if (prior) return confirmed(prior,200);
       return json({error:"A matching order was placed in the last 5 minutes. Check your confirmation before ordering again."},409);
     }
   } catch (error) {
@@ -155,7 +164,7 @@ export async function checkout(request, db, originals, env) {
     if (String(error).includes("mehrab_insufficient_stock")) return json({ error: "An item in your bag is out of stock." }, 409);
     throw error;
   }
-  return receipt({ id, subtotal, initial_fee: fee, tracking_token: tracking }, 201);
+  return confirmed({ id, subtotal, initial_fee: fee, tracking_token: tracking }, 201);
 }
 
 export async function track(db, tracking) {

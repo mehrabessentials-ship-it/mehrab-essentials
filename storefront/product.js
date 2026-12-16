@@ -159,6 +159,7 @@ if (requested) {
     if (existing) existing.qty += 1;
     else bag.push({slug:current.slug,size,qty:1});
     localStorage.setItem('mehrab-bag',JSON.stringify(bag));
+    window.dispatchEvent(new Event('mehrab:bag'));
     result.textContent = 'Added to your bag.';
     mobileButton.textContent = 'Added to bag';
     setTimeout(() => { mobileButton.textContent = 'Add to bag'; }, 1600);

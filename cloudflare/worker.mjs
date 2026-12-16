@@ -1,3 +1,4 @@
+import {collect} from "./traffic.mjs";
 import { storefront, indexing, productPath } from "./seo.mjs";
 import {popupImage} from "./promotions.mjs";
 import { orderPage } from "./order-page.mjs";
@@ -83,6 +84,7 @@ async function route(request, env) {
     }
 
     try {
+      if (path==='/shop-event' && request.method==='POST') return await collect(request,env);
       if(request.method==="GET" && path.startsWith("/media/uploads/studio/")) return await studioImage(db,path);
       if (request.method==="GET" && path.startsWith("/popup-image/")) return await popupImage(db,path.slice("/popup-image/".length));
       if (request.method==="GET" && env.ASSETS) {

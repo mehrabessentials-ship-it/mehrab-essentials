@@ -1,0 +1,13 @@
+#traffic{min-width:0;line-height:1.5;color:#172b29}
+#traffic p,#traffic small{color:#566466;font-size:14px}
+.traffic-grid,.traffic-charts{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0}
+.traffic-card,.traffic-charts details{border:1px solid #d9e2de;border-radius:12px;padding:18px;background:#fff;min-width:0}
+.traffic-card strong{display:block;font-size:clamp(24px,3vw,34px);font-weight:500}
+.traffic-card:nth-child(4),.traffic-card:nth-child(5){background:#fff8ec;border-color:#ead9ba}
+.traffic-charts{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.traffic-charts summary{cursor:pointer;font-weight:600}
+.traffic-line,.traffic-entry{display:grid;align-items:center;gap:12px;grid-template-columns:90px minmax(0,1fr) auto;margin-top:12px;font-size:14px}
+.traffic-line progress{width:100%;height:12px;accent-color:#216458}
+.traffic-entry{grid-template-columns:145px 110px 1fr auto;border-top:1px solid #d9e2de;padding:14px 0;overflow-wrap:anywhere}
+@media(max-width:900px){.traffic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.traffic-charts,.traffic-entry{grid-template-columns:1fr}.traffic-card{padding:12px}}
+@media(max-width:440px){.traffic-grid{grid-template-columns:1fr}}

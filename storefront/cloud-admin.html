@@ -8,8 +8,9 @@
   <link rel="stylesheet" href="/cloud-admin.css">
   <link rel="stylesheet" href="/popups.css">
   <script defer src="/reports.js"></script>
-  <script type="module" src="/cloud-admin.js?v=orders2"></script>
+  <script type="module" src="/cloud-admin.js?v=traffic1"></script>
 <link rel="stylesheet" href="/order-editor.css">
+<link rel="stylesheet" href="/traffic.css">
 </head>
 <body>
 <header id="login-header" class="cloud-admin-header"><a href="/">Mehrab storefront</a><h1>Store admin</h1></header>
@@ -31,6 +32,7 @@
         <a href="#orders" data-view="orders">Orders</a>
         <a href="#sales-log" data-view="sales-log">Sales Log</a>
         <a href="#expenses" data-view="expenses">Expenses</a>
+        <a href="#traffic" data-view="traffic">Traffic &amp; carts</a>
         <a href="#reports" data-view="reports">Reports</a>
         <a href="#products" data-view="products">Products</a>
         <a href="#inventory" data-view="inventory">Inventory</a>
@@ -47,7 +49,11 @@
         <h1 id="page-title">Orders</h1>
         <button id="refresh" type="button">Refresh</button>
       </div>
-    <section data-panel="inventory" aria-labelledby="stock-title" hidden>
+    <section data-panel="traffic" id="traffic" hidden>
+        <div class="cloud-admin-actions"><label>Period · Pakistan time <select id="traffic-range"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select></label></div>
+        <div id="traffic-body" aria-live="polite"></div>
+      </section>
+      <section data-panel="inventory" aria-labelledby="stock-title" hidden>
       <div id="inventory-grid"></div>
       <details id="stock-tools"><summary id="stock-title">Stock pools and size mapping</summary>
       <table>

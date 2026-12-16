@@ -115,6 +115,7 @@ export async function storefront(url,env,publicCatalog){
    body=await r.text();
    if(g)body=body.replace('<body>',()=>`<body data-product="${esc(g.p.slug)}">`).replaceAll('__PRODUCT_NAME__' ,()=>esc(g.title)).replace('id="product-image"',()=>`id="product-image" src="${esc(photo)}"`).replace('<p id="product-price">',`<p id="product-price">Rs ${Number(g.p.price).toLocaleString('en-US')}`).replace('<p id="product-description">',()=>`<p id="product-description">${esc(g.p.description||desc)}`);
  }else body=shell(pages[path][0],categories.includes(path)?listing(path,all,origin):path==='/returns'?policy:pages[path][2]);
+ if(path==='/privacy')body=body.replace('</main>','<h2>Optional shop analytics</h2><p>With permission, Mehrab stores random visit and bag identifiers in this browser and measures page views, referral categories, items, sizes, quantities, estimated totals and checkout progress. The dashboard does not record your form entries. Activity is reported for up to 30 days. You can decline or change this choice under Analytics preferences. Declining does not affect shopping.</p></main>');
  const schema=g?{'@type':'Product',name:g.title,image:[photo],description:desc,brand:{'@type':'Brand',name:'Mehrab Essentials'},color:g.p.colors?.[0],material:g.p.fabric,size:g.p.sizes?.length?g.p.sizes:undefined,offers:g.items.map(p=>({'@type':'Offer',name:p.name,sku:p.slug,url:canonical,priceCurrency:'PKR',price:p.price,availability:'https://schema.org/'+(p.inStock?'InStock':'OutOfStock'),priceSpecification:p.originalPrice>p.price?{'@type':'UnitPriceSpecification',priceType:'https://schema.org/StrikethroughPrice',price:p.originalPrice,priceCurrency:'PKR'}:undefined}))}:path==='/'?{'@type':'OnlineStore',name:'Mehrab Essentials',url:canonical,logo:origin+'/media/mehrab-logo.png',sameAs:['https://www.instagram.com/mehrabessentials/']}:{'@type':categories.includes(path)?'CollectionPage':'WebPage',name:title,description:desc,url:canonical};
  const {ga,google}=origin===domain?fields.google||{}:{};
  const head=`<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(canonical)}">
@@ -122,7 +123,6 @@ export async function storefront(url,env,publicCatalog){
  <meta name="twitter:card" content="summary_large_image">
  <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org',...schema}).replaceAll('<','\\u003c')}</script>
  ${google?`<meta name="google-site-verification" content="${esc(google)}">`:''}
- ${ga?`<script defer src="/analytics.js" data-id="${esc(ga)}"></script>`:''}`;
+ ${origin===domain?`<script defer src="/analytics.js?v=2" data-id="${esc(ga||'')}"></script>`:''}`;
  return html(body.replace(/<title>.*?<\/title>|<meta name="description"[^>]*>/gi,'').replace('</head>',()=>head+'</head>'));
 }
-
