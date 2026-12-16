@@ -71,7 +71,7 @@ async function reminderPanel(root,api,days,request){
   async function refresh(){
     const data=await api('/admin/reminders?days='+days);
     if(request!==latest||document.getElementById('owner').hidden)return;
-    panel.replaceChildren(el('h2','Checkout reminders'));
+    panel.replaceChildren(el('h2','Email signup & reminders'));
     const toggle=el('button',data.enabled?'Pause reminders':'Enable reminders');
     toggle.type='button';toggle.disabled=!data.ready;
     panel.append(el('p',data.ready?'Optional email consent · 1h, 24h and 48h · up to 30 attempts per UTC day. Pausing stops new captures and sends.':'Set RESEND_API_KEY, RECOVERY_FROM and Turnstile before enabling.'),toggle);
@@ -83,9 +83,12 @@ async function reminderPanel(root,api,days,request){
         catch(error){panel.prepend(el('p',error.message));button.disabled=false}
       };
     }
-    action(toggle,{enabled:!data.enabled},data.enabled?'Pause all checkout reminders?':'Enable automatic emails for opted-in checkouts, including pending reminders?');
-    panel.append(el('p','Latest 100 opted-in checkouts inactive for 30+ minutes · Pakistan time · excludes delivery. A manual send replaces the first reminder.'));
-    if(!data.rows.length)panel.append(el('p','No matching checkouts yet.'));
+    action(toggle,{enabled:!data.enabled},data.enabled?'Pause new popup signups and reminders?':'Enable signup popup and automatic emails for opted-in bags, including pending reminders?');
+    const signups=el("details");signups.append(el("summary","Popup signups · latest 100 ("+(data.signups||[]).length+")"));
+    for(const s of data.signups||[])signups.append(el("p",s.email+" · "+time.format(s.joined*1000)));
+    panel.append(signups);
+    panel.append(el('p','Latest 100 opted-in bags inactive for 30+ minutes · Pakistan time · excludes delivery. A manual send replaces the first reminder.'));
+    if(!data.rows.length)panel.append(el('p','No matching bags yet.'));
     for(const row of data.rows){
       const card=el('details','','traffic-card'),items=JSON.parse(row.items);
       card.style.overflowWrap='anywhere';
@@ -107,5 +110,5 @@ async function reminderPanel(root,api,days,request){
       panel.append(card);
     }
   }
-  try{await refresh()}catch{panel.textContent='Checkout reminders unavailable. Check recovery database setup.'}
+  try{await refresh()}catch{panel.textContent='Email signup & reminders unavailable. Check recovery database setup.'}
 }

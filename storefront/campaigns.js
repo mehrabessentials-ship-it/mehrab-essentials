@@ -60,7 +60,7 @@ function showBanner(banner){
   modal.onclick=e=>{if(e.target===modal)modal.close();};
   modal.onclose=()=>modal.remove();
   image.onload=()=>setTimeout(()=>{
-    if(location.hash||document.querySelector("dialog[open]"))return;
+    if(window.mehrabWelcomeShown||location.hash||document.querySelector("dialog[open]"))return;
     document.body.append(modal);modal.showModal();
     try{sessionStorage.setItem(key,"1");}catch{}
   },1100);

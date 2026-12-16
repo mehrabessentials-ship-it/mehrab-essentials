@@ -86,7 +86,7 @@ async function route(request, env) {
     }
 
     try {
-      if (["/checkout/reminders","/checkout/restore"].includes(path)||path.startsWith("/checkout/unsubscribe/")) return await recovery(request,env,path,publicCatalog);
+      if (["/checkout/signup","/checkout/reminders","/checkout/restore"].includes(path)||path.startsWith("/checkout/unsubscribe/")) return await recovery(request,env,path,publicCatalog);
       if (path==='/shop-event' && request.method==='POST') return await collect(request,env);
       if(request.method==="GET" && path.startsWith("/media/uploads/studio/")) return await studioImage(db,path);
       if (request.method==="GET" && path.startsWith("/popup-image/")) return await popupImage(db,path.slice("/popup-image/".length));
