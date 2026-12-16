@@ -42,7 +42,9 @@ export async function renderTraffic(api){
     if(!values.length)chart.append(el('p','No measured visits yet.'));
     charts.append(chart);
   }
-  root.append(charts,el('h2','Abandoned bags'));
+  root.append(charts);
+  geography(root,data.locations||[],api,days,request);
+  root.append(el('h2','Abandoned bags'));
   const filter=el('select');
   filter.setAttribute('aria-label','Abandonment stage');
   for(const [label,value] of [['All stages',''],['Cart only','cart'],['Checkout started','checkout']])filter.add(new Option(label,value));
@@ -111,4 +113,94 @@ async function reminderPanel(root,api,days,request){
     }
   }
   try{await refresh()}catch{panel.textContent='Email signup & reminders unavailable. Check recovery database setup.'}
+}
+
+// Static overview outline from github.com/johan/world.geo.json, countries/PAK.geo.json.
+// Public city centres only. No visitor coordinates or third-party mapping requests.
+const outline='303,20 318,31 324,48 357,58 337,77 315,80 285,75 275,85 282,105 289,120 305,132 288,145 288,161 269,185 256,208 236,232 212,230 190,254 203,265 206,282 217,294 221,314 177,314 164,329 149,323 143,307 127,289 91,294 58,294 30,297 37,270 66,259 65,248 55,244 55,224 35,214 27,200 17,188 51,200 71,196 83,199 87,194 101,196 127,187 128,167 139,154 154,154 156,148 171,145 179,147 186,140 185,126 194,113 206,107 199,92 218,92 223,84 222,75 232,65 230,54 225,44 237,34 258,29 281,27 292,23 303,20';
+const centres={
+ karachi:[67,24.86],lahore:[74.34,31.52],islamabad:[73.05,33.73],rawalpindi:[73.04,33.57],
+ multan:[71.47,30.2],hyderabad:[68.36,25.39],peshawar:[71.58,34.01],quetta:[67,30.18],
+ faisalabad:[73.08,31.42],gujranwala:[74.19,32.16],sialkot:[74.52,32.49],sukkur:[68.86,27.71],
+ larkana:[68.21,27.56],bahawalpur:[71.68,29.4],sargodha:[72.67,32.08],abbottabad:[73.22,34.15],
+ gilgit:[74.31,35.92],muzaffarabad:[73.47,34.37],gwadar:[62.32,25.13],mirpurkhas:[69,25.53],
+ 'mirpur khas':[69,25.53],nawabshah:[68.41,26.25],jhelum:[73.73,32.94],gujrat:[74.08,32.57],
+ sahiwal:[73.11,30.67],mardan:[72.05,34.2],kasur:[74.45,31.12],mingora:[72.36,34.77],
+ 'rahim yar khan':[70.3,28.42],'dera ghazi khan':[70.64,30.05],bahawalnagar:[73.25,29.99],
+ skardu:[75.63,35.3],khanewal:[71.93,30.3],okara:[73.45,30.81],wah:[72.75,33.77],
+ jhang:[72.32,31.27],sheikhupura:[73.99,31.71],turbat:[63.05,26],chitral:[71.79,35.85]
+};
+let geoTimer;
+function geography(root,rows,api,days,request){
+ clearTimeout(geoTimer);
+ const box=el('section','','traffic-card geo'),head=el('div','','geo-head'),stamp=el('small');
+ const level=el('select'),search=el('input');
+ level.setAttribute('aria-label','Group locations by');
+ for(const [name,key] of [['City','city'],['Province / region','region'],['Country','country']])level.add(new Option(name,key));
+ search.type='search';search.placeholder='Find city, region or country';search.setAttribute('aria-label',search.placeholder);
+ head.append(el('h2','Visitor locations'),level,search);
+ const live=el('div','','geo-live'),layout=el('div','','geo-layout'),map=el('div','','geo-map'),wrap=el('div','','geo-scroll');
+ wrap.tabIndex=0;
+ layout.append(map,wrap);
+ box.append(head,live,stamp,layout,el('small','Network estimates, not delivery addresses. Unknown includes earlier sessions. Cart and checkout counts show bags inactive for 30+ minutes. Conversion = sessions with an order ÷ sessions, including later cancellations.'));
+ root.append(box);
+ const names=new Intl.DisplayNames(['en'],{type:'region'});
+ const country=r=>r.country?names.of(r.country)||r.country:'Unknown';
+ const rate=r=>r.sessions?(100*r.converted/r.sessions).toFixed(1)+'%':'—';
+ function draw(){
+  live.replaceChildren(el('b',rows.reduce((n,r)=>n+r.recent,0)+' recent sessions · last 5 min'));
+  for(const r of rows.filter(r=>r.recent).sort((a,b)=>b.recent-a.recent)){
+   live.append(el('span',[r.city||'Unknown',r.region,country(r)].filter(Boolean).join(', ')+' · '+r.recent));
+  }
+  const groups=new Map(),query=search.value.trim().toLowerCase();
+  for(const r of rows){
+   const parts=[r.city||'Unknown',r.region||'Unknown',country(r)];
+   if(![...parts,r.country].join(' ').toLowerCase().includes(query))continue;
+   const label=parts.slice(['city','region','country'].indexOf(level.value)).join(' · ');
+   const g=groups.get(label)||{label,sessions:0,carts:0,checkouts:0,recent:0,converted:0};
+   for(const k of ['sessions','carts','checkouts','recent','converted'])g[k]+=r[k];
+   groups.set(label,g);
+  }
+  const table=el('table'),tr=el('tr');
+  for(const col of ['Location','Sessions','Recent','Carts','Checkouts','Converted','Rate'])tr.append(el('th',col));
+  table.append(tr);
+  for(const g of [...groups.values()].sort((a,b)=>b.sessions-a.sessions)){
+   const row=el('tr');
+   for(const v of [g.label,g.sessions,g.recent,g.carts,g.checkouts,g.converted,rate(g)])row.append(el('td',String(v)));
+   table.append(row);
+  }
+  wrap.replaceChildren(groups.size?table:el('p','No matching locations in this period.'));
+  const pk=rows.filter(r=>r.country==='PK'&&r.sessions);
+  const cities=pk.filter(r=>Object.hasOwn(centres,r.city.toLowerCase()));
+  const info=el('div','Select a city to filter the table.'),reset=el('button','Show all');
+  reset.type='button';reset.onclick=()=>{level.value='city';search.value='';draw()};
+  const figure=el('div','','geo-figure');
+  figure.innerHTML='<svg viewBox="0 0 370 345" aria-hidden="true"><polygon fill="#b9d8cc" stroke="#468272" stroke-width="1.4" points="'+outline+'"/></svg>';
+  const max=Math.max(1,...cities.map(r=>r.sessions));
+  for(const r of cities){
+   const [lon,lat]=centres[r.city.toLowerCase()],dot=el('button','','geo-dot'),size=10+14*Math.sqrt(r.sessions/max);
+   const label=r.city+' · '+r.sessions+' sessions · '+rate(r)+' converted';
+   dot.type='button';dot.title=label;dot.setAttribute('aria-label',label);
+   dot.style.cssText='left:'+((lon-60)*2000/370)+'%;top:'+((38-lat)*2300/345)+'%;width:'+size+'px;height:'+size+'px';
+   dot.onfocus=dot.onmouseenter=()=>info.textContent=label;
+   dot.onclick=()=>{level.value='city';search.value=r.city;draw();search.focus()};
+   figure.append(dot);
+  }
+  map.replaceChildren(el('b','Pakistan · '+pk.reduce((n,r)=>n+r.sessions,0)+' sessions'),figure,info,reset,el('small','Selected city centres only. All locations appear in the table.'));
+ }
+ function update(){stamp.textContent='Updated '+time.format(Date.now())+' PKT · location data refreshes every minute';draw()}
+ level.onchange=search.oninput=draw;
+ update();
+ async function poll(){
+  if(request!==latest||!box.isConnected||document.getElementById('traffic').hidden)return;
+  if(!document.hidden){
+   try{
+    const response=await api('/admin/traffic?locations=1&days='+days);
+    if(request!==latest||!box.isConnected)return;
+    rows=response.locations;update();
+   }catch{stamp.textContent='Refresh failed. Showing the previous location data.'}
+  }
+  if(request===latest&&box.isConnected)geoTimer=setTimeout(poll,60000);
+ }
+ geoTimer=setTimeout(poll,60000);
 }

@@ -70,7 +70,7 @@ async function template(env, request, file, marker, value) {
 }
 
 export default {
-  async scheduled(event,env){ await tick(env); },
+  async scheduled(event,env){ await tick(env); if(event.cron && new Date(event.scheduledTime).getUTCMinutes()===0)await env.DB.prepare("DELETE FROM shop_locations WHERE recorded<unixepoch()-2592000").run(); },
   async fetch(request, env) {
     const head = request.method === "HEAD";
     const res = await route(head ? new Request(request.url,{headers:request.headers}) : request, env);

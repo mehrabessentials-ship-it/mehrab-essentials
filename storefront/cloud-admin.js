@@ -128,7 +128,7 @@ find("add-listing").onclick=event=>withFeedback(event.currentTarget,async()=>{
 const loadSeo=setupSeo(find,api);
 const popups=setupPopups(find,api,notice,withFeedback);
 async function loadTraffic(){
-  const {renderTraffic}=await import('./traffic.js?v=welcome1');
+  const {renderTraffic}=await import('./traffic.js?v=geo1');
   return renderTraffic(api);
 }
 find('traffic-range').onchange=()=>loadTraffic().catch(e=>notice(e.message));

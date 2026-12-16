@@ -23,6 +23,13 @@ export async function collect(request,env){
     const source=sources.includes(event.source)?event.source:'Other';
     await db.prepare(`INSERT INTO shop_visits(day,visit,source,views,seen) VALUES(${day},?,?,1,unixepoch())
       ON CONFLICT(day,visit) DO UPDATE SET views=views+1,seen=unixepoch()`).bind(visit,source).run();
+    if(event.geo===true){
+      const cf=request.cf||{};
+      const country=/^[A-Z]{2}$/.test(cf.country||'')&&!['XX','T1'].includes(cf.country)?cf.country:'';
+      const place=v=>typeof v==='string'?v.trim().slice(0,96):'';
+      await db.prepare('INSERT OR IGNORE INTO shop_locations(visit,country,region,city) VALUES(?,?,?,?)')
+        .bind(visit,country,place(cf.region),place(cf.city)).run();
+    }
     if(Math.random()<0.03) await prune(db);
     return empty();
   }
@@ -58,7 +65,7 @@ export async function complete(db,metrics){
   if(!uuid(metrics?.bag)||!uuid(metrics.visit))return;
   await db.prepare(`INSERT INTO shop_bags(bag,visit,stage,seen,version,items,subtotal)
     VALUES(?,?,'ordered',unixepoch(),0,'[]',0) ON CONFLICT(bag) DO UPDATE SET
-    stage='ordered',seen=unixepoch(),items='[]',subtotal=0 WHERE shop_bags.stage!='ordered'`)
+    stage='ordered',visit=excluded.visit,seen=unixepoch(),items='[]',subtotal=0 WHERE shop_bags.stage!='ordered'`)
     .bind(metrics.bag,metrics.visit).run();
 }
 async function prune(db){
@@ -68,17 +75,33 @@ async function prune(db){
 export async function insights(request,db){
   const days=Number(new URL(request.url).searchParams.get('days')||7);
   if(![1,7,30].includes(days))return json({error:'Invalid range'},400);
-  await prune(db);
   const start=`date(${day},'-${days-1} days')`;
+  // One row per session, even across midnight or with multiple bags.
+  const locations=db.prepare(`WITH v AS (
+    SELECT visit,max(seen) last_seen FROM shop_visits WHERE day>=${start} GROUP BY visit
+  ), b AS (
+    SELECT visit,sum(stage='cart' AND seen<=unixepoch()-1800) carts,
+    sum(stage='checkout' AND seen<=unixepoch()-1800) checkouts,max(stage='ordered') converted
+    FROM shop_bags WHERE seen>=unixepoch(${start},'-5 hours') AND stage!='empty' GROUP BY visit
+  ), ids AS (SELECT visit FROM v UNION SELECT visit FROM b)
+  SELECT coalesce(l.country,'') country,coalesce(l.region,'') region,coalesce(l.city,'') city,
+    count(v.last_seen) sessions,sum(coalesce(v.last_seen>=unixepoch()-300,0)) recent,
+    sum(coalesce(b.carts,0)) carts,sum(coalesce(b.checkouts,0)) checkouts,
+    sum(CASE WHEN v.last_seen IS NOT NULL THEN coalesce(b.converted,0) ELSE 0 END) converted
+    FROM ids LEFT JOIN v USING(visit) LEFT JOIN b USING(visit)
+    LEFT JOIN shop_locations l ON ids.visit=l.visit AND l.recorded>=unixepoch()-2592000
+    GROUP BY 1,2,3 HAVING count(v.last_seen)+sum(coalesce(b.carts,0))+sum(coalesce(b.checkouts,0))>0 ORDER BY sessions DESC,city`);
+  if(new URL(request.url).searchParams.get('locations')==='1')return json({locations:(await locations.all()).results});
+  await prune(db);
   const bags=`FROM shop_bags WHERE seen>=unixepoch(${start},'-5 hours')`;
   const inactive='seen<=unixepoch()-1800';
-  const [visits,daily,sources,totals,rows]=await db.batch([
+  const [visits,daily,sources,totals,rows,geo]=await db.batch([
     db.prepare(`SELECT count(distinct visit) sessions,coalesce(sum(views),0) views,
       count(distinct CASE WHEN seen>=unixepoch()-300 THEN visit END) recent FROM shop_visits WHERE day>=${start}`),
     db.prepare(`SELECT day,count(*) sessions,sum(views) views FROM shop_visits WHERE day>=${start} GROUP BY day ORDER BY day DESC`),
     db.prepare(`SELECT source,count(distinct visit) sessions FROM shop_visits WHERE day>=${start} GROUP BY source ORDER BY sessions DESC`),
     db.prepare(`SELECT stage,count(*) n,sum(subtotal) amount ${bags} AND (stage='ordered' OR (stage IN ('cart','checkout') AND ${inactive})) GROUP BY stage`),
-    db.prepare(`SELECT stage,seen,items,subtotal ${bags} AND stage IN ('cart','checkout') AND ${inactive} ORDER BY seen DESC LIMIT 100`)
+    db.prepare(`SELECT stage,seen,items,subtotal ${bags} AND stage IN ('cart','checkout') AND ${inactive} ORDER BY seen DESC LIMIT 100`),locations
   ]);
-  return json({...visits.results[0],daily:daily.results,sources:sources.results,totals:totals.results,bags:rows.results});
+  return json({...visits.results[0],daily:daily.results,sources:sources.results,totals:totals.results,bags:rows.results,locations:geo.results});
 }

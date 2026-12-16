@@ -6,7 +6,7 @@ const D={prepare(sql){let p=db.prepare(sql),args=[];return{bind(...a){args=a.map
 import assert from 'node:assert/strict';
 import {collect,insights} from '../cloudflare/traffic.mjs';
 import {checkout} from '../cloudflare/checkout.mjs';
-for(const file of ['order-edit','traffic','traffic'])db.exec(fs.readFileSync('cloudflare/'+file+'.sql','utf8'));
+for(const file of ['order-edit','traffic','traffic','locations','locations'])db.exec(fs.readFileSync('cloudflare/'+file+'.sql','utf8'));
 db.exec("UPDATE stock_pools SET quantity=5; INSERT OR REPLACE INTO config(key,value) VALUES('store_discount','1300')");
 const origin='https://mehrabessentials.com',env={DB:D,TURNSTILE_SECRET:'test-fixture'};
 const visit=crypto.randomUUID(),bag=crypto.randomUUID();
@@ -41,3 +41,33 @@ assert.equal((await stats()).totals[0].n,1);
 db.exec('UPDATE shop_bags SET seen=unixepoch()-2700000');
 assert.equal((await stats()).totals.length,0);
 console.log('Traffic, bag lifecycle, totals, checkout, replay and expiry passed');
+const pak={country:'PK',region:'Sindh',city:'Karachi',latitude:'24.8607',longitude:'67.01'};
+const geoView=async(id,cf,opts={},gpc=false)=>{
+ const r=post('/shop-event',{stage:'view',visit:id,geo:true,city:'Spoof',...opts});
+ if(gpc)r.headers.set('Sec-GPC','1');
+ Object.defineProperty(r,'cf',{value:cf});
+ await collect(r,env);
+};
+const geoID=crypto.randomUUID();
+await geoView(geoID,pak,{},true);
+await geoView(geoID,pak,{geo:false});
+assert.equal(db.prepare('SELECT count(*) AS n FROM shop_locations').get().n,0);
+await geoView(geoID,pak);
+await geoView(geoID,{...pak,city:'Lahore'});
+await geoView(crypto.randomUUID(),pak);
+await geoView(crypto.randomUUID(),{country:'US',region:'Georgia',city:'Atlanta'});
+await geoView(crypto.randomUUID(),undefined);
+for(const stage of ['cart','checkout','ordered','ordered']){
+ db.prepare("INSERT INTO shop_bags VALUES(?,?,?,unixepoch()-1900,1,'[]',0)").run(crypto.randomUUID(),geoID,stage);
+}
+const report=await stats();
+const karachi=report.locations.find(x=>x.city==='Karachi');
+assert.deepEqual(karachi,{country:'PK',region:'Sindh',city:'Karachi',sessions:2,recent:2,carts:1,checkouts:1,converted:1});
+assert.equal(report.locations.reduce((n,r)=>n+r.sessions,0),report.sessions);
+assert(!JSON.stringify(report.locations).includes('24.8607'));
+assert(report.locations.some(r=>r.city==='Atlanta'));
+assert(report.locations.some(r=>r.city===''));
+db.prepare('UPDATE shop_visits SET seen=unixepoch()-301 WHERE visit=?').run(geoID);
+const refresh=await (await insights(new Request(origin+'/admin/traffic?days=7&locations=1'),D)).json();
+assert.equal(refresh.locations.find(x=>x.city==='Karachi').recent,1);
+console.log('Location consent, GPC, unknown, aggregation, abandoned bags, multi-order conversion and recent activity passed');

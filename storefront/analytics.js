@@ -2,16 +2,20 @@
   if(location.origin!=='https://mehrabessentials.com'||navigator.globalPrivacyControl)return;
   const ga=document.currentScript.dataset.id;
   const key='mehrab.metrics.choice', sessionKey='mehrab.metrics.visit', cartKey='mehrab.metrics.bag';
-  const checkout=location.pathname==='/checkout';
   const safe=fn=>{try{return fn()}catch{return undefined}};
-  const allowed=()=>safe(()=>localStorage.getItem(key)==='Allow');
+  // Ask previous opt-ins about the expanded scope. Preserve existing declines.
+  if(safe(()=>localStorage.getItem(key)==='Allow'&&localStorage.getItem('mehrab.geo.v1')!=='yes')){
+    safe(()=>{localStorage.removeItem(key);localStorage.removeItem(sessionKey);localStorage.removeItem(cartKey)});
+  }
+  const checkout=location.pathname==='/checkout';
+  const allowed=()=>safe(()=>localStorage.getItem(key)==='Allow'&&localStorage.getItem('mehrab.geo.v1')==='yes');
   const preferences=document.createElement('button');
   preferences.type='button';
   preferences.textContent='Analytics preferences';
   preferences.style.cssText='display:block;margin:1em auto;padding:10px;text-decoration:underline';
   const panel=document.createElement('aside');
   panel.style.cssText='position:fixed;bottom:12px;left:12px;width:min(92vw,390px);box-sizing:border-box;background:white;color:#191919;padding:18px;box-shadow:0 2px 22px #0002;z-index:99999;font:14px/1.5 sans-serif';
-  panel.textContent='Allow Mehrab to measure visits, bag contents and checkout progress for 30 days? No form details are collected. This choice also covers Google Analytics when enabled. ';
+  panel.textContent='Allow Mehrab to measure visits, approximate city, region and country from your network, bag contents and checkout progress for 30 days? Analytics excludes form details and GPS. This choice also covers Google Analytics when enabled. ';
   const policy=document.createElement('a');
   policy.href='/privacy';policy.textContent='Privacy policy';panel.append(policy,document.createElement('br'));
   panel.hidden=!!safe(()=>localStorage.getItem(key)||localStorage.getItem('mehrab.analytics')==='Decline');
@@ -22,6 +26,7 @@
     button.style.cssText='margin:10px 10px 0 0;padding:9px 14px;border:1px solid';
     button.onclick=()=>safe(()=>{
       const previous=allowed();
+      localStorage.setItem('mehrab.geo.v1',value==='Allow'?'yes':'no');
       localStorage.setItem(key,value);
       panel.hidden=true;
       if(value==='Decline'){
@@ -74,7 +79,7 @@
   });
   function start(){
     const {visit,source}=session();
-    send({visit,source,stage:'view'});
+    send({visit,source,stage:'view',geo:true});
     safe(sync);
     if(!/^G-[A-Z0-9]+$/.test(ga))return;
     window['ga-disable-'+ga]=false;
