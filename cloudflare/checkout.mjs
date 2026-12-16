@@ -79,7 +79,7 @@ export async function checkout(request, db, originals, env) {
   if (email && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email)) throw new InputError("Enter a valid email.");
   if (!Array.isArray(payload.items) || !payload.items.length || payload.items.length > 30) throw new InputError("Check your bag.");
   const existingQuery = () => db.prepare(
-    "SELECT id, subtotal, initial_fee, tracking_token FROM orders WHERE request_id = ?",
+    "SELECT COALESCE((SELECT number FROM order_numbers WHERE order_id=orders.id ORDER BY seq DESC LIMIT 1),orders.id) AS id, subtotal, initial_fee, tracking_token FROM orders WHERE request_id = ?",
   ).bind(idempotencyKey).first();
   const existing = await existingQuery();
   if (existing) return receipt(existing, 200);
@@ -151,6 +151,7 @@ export async function checkout(request, db, originals, env) {
       return json({error:"A matching order was placed in the last 5 minutes. Check your confirmation before ordering again."},409);
     }
   } catch (error) {
+    if (String(error).includes("number_taken")) return json({error:"Please retry to generate a fresh order number."},409);
     if (String(error).includes("mehrab_insufficient_stock")) return json({ error: "An item in your bag is out of stock." }, 409);
     throw error;
   }
@@ -160,7 +161,7 @@ export async function checkout(request, db, originals, env) {
 export async function track(db, tracking) {
   if (!/^[A-Za-z0-9_-]{32}$/.test(tracking)) return json({ error: "Order not found." }, 404);
   const order = await db.prepare(
-    `SELECT id, status, courier, tracking_number, tentative_delivery_date, subtotal,delivery_fee,created,payment,
+    `SELECT COALESCE((SELECT number FROM order_numbers WHERE order_id=orders.id ORDER BY seq DESC LIMIT 1),orders.id) AS id, status, courier, tracking_number, tentative_delivery_date, subtotal,delivery_fee,created,payment,
       COALESCE((SELECT json_extract(changes,'$.after.delivery_time') FROM order_changes
         WHERE order_id=orders.id ORDER BY id DESC LIMIT 1),'') AS delivery_time FROM orders WHERE tracking_token = ?`,
   ).bind(tracking).first();

@@ -1,0 +1,11 @@
+#edit-details{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+#edit-details .edit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));align-items:end;gap:14px;margin:12px 0;min-width:0}
+#edit-details fieldset{border:1px solid #d9deda;padding:14px}
+#edit-details legend{padding:0 6px;font-weight:600}
+#edit-details .wide{grid-column:1/-1}
+#edit-details :is(input,select,textarea,label){width:100%;min-width:0;box-sizing:border-box}
+#edit-details textarea{font:inherit;padding:10px;border:1px solid #aaa}
+#edit-total{display:block;background:#edf2ef;padding:14px;font-weight:600}
+#edit-log{margin:14px 0;max-height:300px;overflow:auto}
+#edit-log summary{cursor:pointer}
+#edit-log p{border-top:1px solid #ddd;padding:12px 0;font-size:14px}

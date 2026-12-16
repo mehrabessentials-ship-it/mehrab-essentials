@@ -1,3 +1,4 @@
+import {editDetails, itemChanges} from "./order-editor.js";
 import {setupSeo} from "./seo-admin.js";
 import {setupPopups} from "./popups.js";
 import {setupCheck} from "./verify.js";
@@ -11,7 +12,7 @@ const mapping = find("mapping-form");
 let csrf = "";
 
 let selectedOrder;
-let orderList = [];
+let orderList = [], choices = [];
 const orderForm = find("order-form");
 const settingForms = [
   ["discount-settings", "store_discount", value => Math.round(Number(value) * 100)],
@@ -28,7 +29,7 @@ function money(value) {
 
 function chooseOrder(order) {
   selectedOrder = order;
-  find("order-form-title").textContent = `Edit ${order.id}`;
+  find("order-form-title").textContent = `Edit ${order.order_number}`;
   find("order-customer").textContent = [order.customer, order.phone, order.email, order.address, order.city]
     .filter(Boolean).join(" · ");
   const lines = JSON.parse(order.lines);
@@ -56,7 +57,7 @@ function chooseOrder(order) {
   confirmOrder.removeAttribute("href");
   if (!link.hidden) {
     const values = {
-      customer: order.customer, order_number: order.id, status: order.status,
+      customer: order.customer, order_number: order.order_number, status: order.status,
       subtotal: money(order.subtotal), delivery_fee: money(order.delivery_fee),
       total: money(order.subtotal + order.delivery_fee), order_datetime: pakistanTime(order.created),
       delivery_address: [order.address, order.city].filter(Boolean).join(", "),
@@ -68,7 +69,7 @@ function chooseOrder(order) {
     if (!confirmOrder.hidden) {
       const draft = `Hey ${order.customer} 👋 Your *Mehrab* order is in!
 
-📦 *${order.id}* · *${values.status}*
+📦 *${order.order_number}* · *${values.status}*
 💵 Cash on delivery: *${values.total}*
 📅 Estimated delivery: *${values.delivery_date}*
 🕒 Time: *${values.delivery_time}*
@@ -81,6 +82,7 @@ Reply *YES* to confirm or *NO* if this wasn’t you. 🤍`;
     link.href = `https://wa.me/${phone}?text=${encodeURIComponent(message.trim())}`;
   }
   orderForm.hidden = false;
+  editDetails(order,choices,api);
 }
 
 
@@ -234,21 +236,21 @@ function renderOrders() {
   const rows = find("order-rows");
   rows.replaceChildren();
   const query = find("order-search").value.trim().toLowerCase();
-  const matches = orderList.filter(order => [order.id, order.customer, order.status, order.payment]
+  const matches = orderList.filter(order => [order.id, order.order_number, order.phone, order.customer, order.status, order.payment]
     .some(value => (value ?? "").toLowerCase().includes(query)));
   for (const order of matches) {
     const edit = document.createElement("button");
     edit.type = "button";
-    edit.textContent = "Open";
-    edit.setAttribute("aria-label", `Open order ${order.id}`);
+    edit.textContent = "Edit order";
+    edit.setAttribute("aria-label", `Edit order ${order.order_number}`);
     edit.addEventListener("click", () => {
       chooseOrder(order);
-      orderForm.elements.status.focus();
+      orderForm.elements.order_number.focus();
     });
     const status = document.createElement("span");
     status.className = "cloud-status";
     status.textContent = order.status;
-    addRow(rows, [order.id, order.customer, status, order.payment, money(order.subtotal + order.delivery_fee), edit]);
+    addRow(rows, [order.order_number, order.customer, status, order.payment, money(order.subtotal + order.delivery_fee), edit]);
   }
   if (!matches.length) addRow(rows, [query ? "No matching orders" : "No orders yet", "", "", "", "", ""]);
 
@@ -279,7 +281,7 @@ async function refresh() {
     api("/admin/stock"), api("/admin/orders"), api("/admin/settings"),
   ]);
   renderStock(inventory);
-  orderList = orders.orders;
+  orderList = orders.orders; choices = orders.choices;
   find("order-count").textContent = orders.total;
   find("pending-count").textContent = orders.pending;
   renderOrders();
@@ -315,9 +317,9 @@ async function withFeedback(button, action) {
 
 orderForm.addEventListener("submit", event => {
   event.preventDefault();
-  withFeedback(orderForm.querySelector("button"), async () => {
+  withFeedback(orderForm.querySelector('button[type="submit"]'), async () => {
     const fields = Object.fromEntries(new FormData(orderForm));
-    await api("/admin/orders", { ...fields, id: selectedOrder.id, revision: selectedOrder.revision,
+    await api("/admin/orders", { ...fields, ...itemChanges(), id: selectedOrder.id, revision: selectedOrder.revision,
       paid: Number(fields.paid), delivery_fee: Number(fields.delivery_fee) });
     await refresh();
     notice("Order saved.");

@@ -8,7 +8,8 @@
   <link rel="stylesheet" href="/cloud-admin.css">
   <link rel="stylesheet" href="/popups.css">
   <script defer src="/reports.js"></script>
-  <script type="module" src="/cloud-admin.js"></script>
+  <script type="module" src="/cloud-admin.js?v=orders2"></script>
+<link rel="stylesheet" href="/order-editor.css">
 </head>
 <body>
 <header id="login-header" class="cloud-admin-header"><a href="/">Mehrab storefront</a><h1>Store admin</h1></header>
@@ -78,7 +79,7 @@
     <section data-panel="orders" aria-labelledby="orders-title">
       <div class="cloud-admin-actions">
         <h2 id="orders-title">Storefront orders</h2>
-        <label>Search orders <input id="order-search" type="search" placeholder="Order ID, customer or status"></label>
+        <label>Search orders <input id="order-search" type="search" placeholder="Order number, customer or phone"></label>
       </div>
       <div class="cloud-table-scroll">
         <table>
@@ -90,6 +91,24 @@
         <h3 id="order-form-title">Edit order</h3>
         <p id="order-customer"></p>
         <ul id="order-items"></ul>
+        <section id="edit-details">
+          <div class="edit-grid">
+            <label>Order number<input name="order_number" maxlength="50" required></label>
+            <button type="button" id="new-number">Generate order number</button>
+          </div>
+          <small id="number-help">Saved numbers stay reserved. Tracking links stay the same.</small>
+          <fieldset id="edit-contact" class="edit-grid">
+            <legend>Customer &amp; delivery</legend>
+            <label>Customer name<input name="customer" maxlength="150"></label>
+            <label>Phone<input name="phone" type="tel" maxlength="30"></label>
+            <label>Email<input name="email" maxlength="254"></label>
+            <label>City<input name="city" maxlength="60"></label>
+            <label class="wide">Delivery address<textarea name="address" maxlength="500" rows="2"></textarea></label>
+          </fieldset>
+          <div id="edit-lines"></div>
+          <output aria-live="polite" id="edit-total"></output>
+          <details id="edit-log"><summary>Edit history</summary><div id="edit-events"></div></details>
+        </section>
         <label>Status <select name="status"><option>New</option><option>Pending</option><option>In Progress</option><option>Confirmed</option><option>Packed</option><option>Dispatched</option><option>Delivered</option><option>Cancelled</option></select></label>
         <label>Payment <select name="payment"><option>Pending</option><option>Paid</option><option>Refunded</option></select></label>
         <label>Amount paid (PKR) <input name="paid" type="number" min="0" max="1000000" required></label>
@@ -98,7 +117,7 @@
         <label>Courier <input name="courier" maxlength="100"></label>
         <label>Estimated delivery time (PKT, optional) <input name="delivery_time" type="time"></label>
         <label>Tracking number <input name="tracking_number" maxlength="100"></label>
-        <button>Save order</button>
+        <button type="submit">Save order</button>
         <a id="order-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Open in WhatsApp</a>
       </form>
     </section>

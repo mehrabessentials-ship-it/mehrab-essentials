@@ -20,7 +20,7 @@ function amount(value) {
 
 async function historicalSales(db) {
   const { results } = await db.prepare(`SELECT h.data FROM admin_sales_log h
-    WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.id COLLATE NOCASE=h.order_id)
+    WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.id COLLATE NOCASE=h.order_id) AND NOT EXISTS(SELECT 1 FROM order_numbers WHERE number=h.order_id)
     ORDER BY json_extract(h.data,'$.date') DESC`).all();
   return results.map(row => JSON.parse(row.data));
 }
@@ -54,9 +54,9 @@ export async function reportingAdmin(request, db, path) {
     const records = rows.map(historicalRow);
     const results = await db.batch(records.map(row => db.prepare(
       `INSERT INTO admin_sales_log(order_id,line_id,data)
-       SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM orders WHERE id COLLATE NOCASE=?)
+       SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM orders WHERE id COLLATE NOCASE=?) AND NOT EXISTS(SELECT 1 FROM order_numbers WHERE number=?)
        ON CONFLICT(order_id,line_id) DO NOTHING`,
-    ).bind(row.order, row.line, JSON.stringify(row), row.order)));
+    ).bind(row.order, row.line, JSON.stringify(row), row.order,row.order)));
     const imported = results.reduce((sum, result) => sum + result.meta.changes, 0);
     return json({ imported, skipped: rows.length - imported });
   }
@@ -80,7 +80,7 @@ export async function reportingAdmin(request, db, path) {
   }
   if (path === "/admin/reports/data" && request.method === "GET") {
     const [orders, expenseRows, sales] = await Promise.all([
-      db.prepare("SELECT id,created,customer,status,payment,delivery_fee,paid,lines FROM orders").all(),
+      db.prepare("SELECT COALESCE((SELECT number FROM order_numbers WHERE order_id=orders.id ORDER BY seq DESC LIMIT 1),orders.id) AS id,created,customer,status,payment,delivery_fee,paid,lines FROM orders").all(),
       db.prepare("SELECT date,vendor,category,type,amount FROM admin_expenses").all(),
       historicalSales(db),
     ]);

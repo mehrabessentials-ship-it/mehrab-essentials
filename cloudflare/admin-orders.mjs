@@ -1,3 +1,4 @@
+import {displayNumber,choices,saveOrder} from "./order-editor.mjs";
 import { InputError, json, readJson } from "./checkout.mjs";
 
 const statuses = ["Pending", "In Progress", "New", "Confirmed", "Packed", "Dispatched", "Delivered", "Cancelled"];
@@ -95,13 +96,13 @@ export async function orderAdmin(request, db, path) {
   }
 
   if (path === "/admin/orders" && request.method === "GET") {
-    const { results } = await db.prepare(`SELECT id, created, status, subtotal, delivery_fee, revision,
+    const { results } = await db.prepare(`SELECT id, ${displayNumber} AS order_number, created, status, subtotal, delivery_fee, revision,
       customer, phone, address, city, email, tracking_number, tentative_delivery_date, courier, payment,
       paid, lines, tracking_token, COALESCE((SELECT json_extract(changes,'$.after.delivery_time') FROM order_changes
-        WHERE order_id=orders.id ORDER BY id DESC LIMIT 1),'') AS delivery_time FROM orders ORDER BY created DESC LIMIT 100`).all();
+        WHERE order_id=orders.id ORDER BY id DESC LIMIT 1),'') AS delivery_time FROM orders ORDER BY created DESC`).all();
     const counts = await db.prepare(`SELECT COUNT(*) AS total,
       COUNT(CASE WHEN status NOT IN ('Delivered', 'Cancelled') THEN 1 END) AS pending FROM orders`).first();
-    return json({ orders: results, ...counts });
+    return json({ orders: results, choices:await choices(db), ...counts });
   }
 
   if (path === "/admin/orders" && request.method === "POST") {
@@ -118,28 +119,13 @@ export async function orderAdmin(request, db, path) {
         !/^(?:\d{4}-\d{2}-\d{2})?$/.test(order.tentative_delivery_date)) {
       throw new InputError("Check order status, payment and delivery details.");
     }
-    const values = [order.status, order.payment, order.delivery_fee, order.paid, order.courier,
-      order.tracking_number, order.tentative_delivery_date];
-    try {
-      const results = await db.batch([
-        db.prepare(`INSERT INTO order_changes(order_id, changes)
-          SELECT id, json_object('before',json_object('status',status,'delivery_fee',delivery_fee,
-            'payment',payment,'paid',paid,'courier',courier,'tracking_number',tracking_number,
-            'tentative_delivery_date',tentative_delivery_date),'after',json(?))
-          FROM orders WHERE id=? AND revision=?`)
-          .bind(JSON.stringify(order), order.id, order.revision),
-        db.prepare(`UPDATE orders SET status=?,payment=?,delivery_fee=?,paid=?,courier=?,
-          tracking_number=?,tentative_delivery_date=?,revision=revision+1 WHERE id=? AND revision=?`)
-          .bind(...values, order.id, order.revision),
-      ]);
-      if (!results[1].meta.changes) return json({ error: "Order changed. Refresh before editing." }, 409);
-    } catch (error) {
-      if (String(error).includes("mehrab_insufficient_stock")) {
-        return json({ error: "There is insufficient stock to reopen this order." }, 409);
-      }
-      throw error;
-    }
-    return json({ saved: true });
+    return saveOrder(db,order);
+  }
+  if(path==="/admin/order-history" && request.method==="POST"){
+    const {id}=await readJson(request);
+    if(typeof id!=="string") throw new InputError("Invalid order.");
+    const {results}=await db.prepare("SELECT created,actor,changes FROM order_changes WHERE order_id=? ORDER BY id DESC").bind(id).all();
+    return json({history:results});
   }
   return null;
 }

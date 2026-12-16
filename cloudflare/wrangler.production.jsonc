@@ -4,6 +4,10 @@
   "compatibility_date": "2026-12-14",
   "workers_dev": false,
   "preview_urls": false,
+  "routes": [
+    {"pattern":"mehrabessentials.com/*","zone_name":"mehrabessentials.com"},
+    {"pattern":"www.mehrabessentials.com/*","zone_name":"mehrabessentials.com"}
+  ],
   "assets": {
     "directory": "../storefront",
     "binding": "ASSETS",
