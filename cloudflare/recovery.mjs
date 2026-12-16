@@ -134,41 +134,62 @@ export async function recovery(req,e,path,catalog){
 const subjects=['You left something behind 👀','Your favourite look is waiting','One last look at your Mehrab bag'];
 const due="CASE step WHEN 0 THEN 3600 WHEN 1 THEN 86400 ELSE 172800 END";
 const eligible=active+" AND step<3 AND retry<=unixepoch() AND sent<=unixepoch()-72000 AND attempts<3";
+const retryFirst="state='Failed' AND step=0 AND retry<=unixepoch() AND seen>unixepoch()-82800 AND recipient NOT IN (SELECT recipient FROM reminder_stop)";
+function mailProblem(status,body){
+ const code=/^[a-z_]{2,48}$/.test(body?.name||'')?body.name:'request_error';
+ const msg=String(body?.message||'');
+ const hint=/domain.*verif/i.test(msg)?'Check the verified sending domain.':
+ /from.*field|sender address/i.test(msg)?'Check RECOVERY_FROM format.':
+ /testing emails/i.test(msg)?'Resend is restricting test recipients.':
+ status===401?'Check RESEND_API_KEY.':status===403?'Check key permissions and sender domain.':
+ status===429?'Check the Resend rate limit or quota.':status===409?'Check the previous send in Resend before retrying.':'Check Resend logs.';
+ return 'Resend HTTP '+status+' · '+code+' · '+hint;
+}
 async function deliver(e,id,manual=false){
  const db=e.DB;
- if(!await enabled(e))return false;
+ if(!await enabled(e))return 'Reminders are paused or email configuration is incomplete.';
+ const record=detail=>db.prepare('INSERT INTO reminder_delivery(reminder,detail) VALUES(?,?) ON CONFLICT(reminder) DO UPDATE SET detail=excluded.detail,updated=unixepoch()').bind(id,detail);
+ if(manual)await db.prepare(`UPDATE reminders SET state='Pending',attempts=2 WHERE id=? AND ${retryFirst}`).bind(id).run();
  // Compare-and-set lease shared by scheduled and owner sends. Never accelerate follow-ups.
  const row=await db.prepare(`UPDATE reminders SET retry=unixepoch()+900,attempts=attempts+1
  WHERE id=? AND ${eligible} AND seen<=unixepoch()-${manual?'1800 AND step=0':due}
  RETURNING *`).bind(id).first();
- if(!row)return false;
+ if(!row)return 'Not eligible yet, already sent or in progress. Refresh the dashboard for the next retry time.';
  const budget=await db.prepare("INSERT INTO reminder_budget(day,used) VALUES(date('now'),1) ON CONFLICT(day) DO UPDATE SET used=used+1 WHERE used<30 RETURNING used").first();
  if(!budget){
   await db.prepare("UPDATE reminders SET attempts=attempts-1,retry=unixepoch('now','+1 day','start of day') WHERE id=?").bind(id).run();
-  return false;
+  const detail='Daily limit reached. Resumes at 05:00 Pakistan time.';
+  await record(detail).run();return detail;
  }
  const link=origin+'/checkout#resume='+row.secret;
  const stop=origin+'/checkout/unsubscribe/'+row.secret;
  const subject=subjects[row.step];
  const copy=['We saved your selection. Come back whenever you’re ready.','Still thinking it over? Review your sizes and colours before ordering.','This is your final reminder. Check today’s prices and availability before you order.'][row.step];
- const body=JSON.stringify({from:e.RECOVERY_FROM,to:[row.email],subject,
+ const body=JSON.stringify({from:e.RECOVERY_FROM.trim(),to:[row.email],subject,
   text:'MEHRAB ESSENTIALS\n\n'+copy+'\nReview bag '+link+'\nUnsubscribe '+stop,
   html:`<div style="max-width:500px;margin:auto;padding:36px;font:16px/1.6 Arial;color:#182125"><p style="letter-spacing:5px">MEHRAB</p><h1 style="font:32px Georgia">${subject}</h1><p>${copy}</p><p><a style="display:inline-block;background:#182125;color:white;text-decoration:none;padding:13px 24px" href="${link}">Review my bag</a></p><small>Items are subject to availability. You signed up for Mehrab emails. <a href="${stop}">Unsubscribe</a></small></div>`});
- if(!await db.prepare(`SELECT id FROM reminders WHERE id=? AND step=? AND ${active} AND (SELECT enabled FROM reminder_settings WHERE id=1)=1`).bind(id,row.step).first())return false;
+ if(!await db.prepare(`SELECT id FROM reminders WHERE id=? AND step=? AND ${active} AND (SELECT enabled FROM reminder_settings WHERE id=1)=1`).bind(id,row.step).first())return 'Reminder stopped or paused.';
+ let detail;
  try{
   const res=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
-   headers:{Authorization:'Bearer '+e.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'mehrab/'+id+'/'+row.step},body});
-  if(!res.ok||!(await res.json()).id)throw Error();
-  await db.prepare("UPDATE reminders SET step=step+1,sent=unixepoch(),retry=0,attempts=0,state=CASE WHEN step=2 THEN 'Finished' ELSE state END WHERE id=? AND state='Pending' AND step=?").bind(id,row.step).run();
-  return true;
- }catch{
-  await db.prepare("UPDATE reminders SET state=CASE WHEN attempts>=3 THEN 'Failed' ELSE state END WHERE id=? AND state='Pending'").bind(id).run();
-  return false;
+   headers:{Authorization:'Bearer '+e.RESEND_API_KEY.trim(),'User-Agent':'MehrabEssentials/1.0','Content-Type':'application/json','Idempotency-Key':'mehrab/'+id+'/'+row.step},body});
+  const result=await res.json().catch(()=>null);
+  if(!res.ok)detail=mailProblem(res.status,result);
+  else if(!result?.id)detail='Resend returned no message ID. Check Resend logs.';
+  else{
+   const accepted='Accepted by Resend · '+String(result.id).replace(/[^a-zA-Z0-9-]/g,'').slice(0,64);
+   await db.batch([db.prepare("UPDATE reminders SET step=step+1,sent=unixepoch(),retry=0,attempts=0,state=CASE WHEN step=2 THEN 'Finished' ELSE state END WHERE id=? AND state='Pending' AND step=?").bind(id,row.step),record(accepted)]);
+   return true;
+  }
+ }catch(error){
+  detail=error.name==='TimeoutError'?'Resend timed out. Check Resend logs.':'Send status unknown. Check Resend logs before retrying.';
  }
+ await db.batch([db.prepare("UPDATE reminders SET state=CASE WHEN attempts>=3 THEN 'Failed' ELSE state END WHERE id=? AND state='Pending' AND step=?").bind(id,row.step),record(detail)]);
+ return detail;
 }
 export async function tick(e){
  const db=e.DB;
- await db.batch(["DELETE FROM email_signups WHERE consent<=unixepoch()-2592000","UPDATE reminders SET state='Expired' WHERE state='Pending' AND seen<=unixepoch()-259200",
+ await db.batch(["DELETE FROM reminder_delivery WHERE updated<unixepoch()-2592000","DELETE FROM email_signups WHERE consent<=unixepoch()-2592000","UPDATE reminders SET state='Expired' WHERE state='Pending' AND seen<=unixepoch()-259200",
  "DELETE FROM reminders WHERE seen<unixepoch()-2592000","DELETE FROM reminder_resumes WHERE at<unixepoch()-604800","DELETE FROM reminder_cancel WHERE at<unixepoch()-86400",
  "DELETE FROM reminder_budget WHERE day<date('now','-7 days')"].map(q=>db.prepare(q)));
  if(!await enabled(e))return;
@@ -183,13 +204,17 @@ export async function recoveryAdmin(req,e){
    await db.prepare('UPDATE reminder_settings SET enabled=? WHERE id=1').bind(+b.enabled).run();
    return json({ok:true});
   }
-  if(uuid(b?.id)&&await deliver(e,b.id,true))return json({ok:true});
+  if(uuid(b?.id)||(typeof b?.id==='string'&&/^[a-f0-9]{32}$/.test(b.id))){
+   const result=await deliver(e,b.id,true);
+   return result===true?json({ok:true}):json({error:result},409);
+  }
   return json({error:'No email confirmed. Check configuration, send limit and reminder status.'},409);
  }
  if(req.method!=='GET')return bad();
  const days=[1,7,30].includes(+new URL(req.url).searchParams.get('days'))?+new URL(req.url).searchParams.get('days'):30;
- const {results}=await db.prepare(`SELECT id,email,customer,city,items,seen,step,state,sent,attempts,
- (${eligible} AND step=0) AS manual FROM reminders WHERE seen<=unixepoch()-1800 AND seen>=unixepoch()-? AND email<>'' ORDER BY seen DESC LIMIT 100`).bind(days*86400).all();
+ const {results}=await db.prepare(`SELECT id,email,customer,city,items,seen,step,state,sent,attempts,retry,
+ (SELECT detail FROM reminder_delivery WHERE reminder=reminders.id) AS detail,
+ ((${eligible} AND step=0) OR (${retryFirst})) AS manual FROM reminders WHERE seen<=unixepoch()-1800 AND seen>=unixepoch()-? AND email<>'' ORDER BY seen DESC LIMIT 100`).bind(days*86400).all();
  const signups=await db.prepare("SELECT email,max(consent) AS joined FROM email_signups WHERE consent>unixepoch()-2592000 GROUP BY recipient ORDER BY joined DESC LIMIT 100").all();
  return json({ready:ready(e),enabled:await enabled(e),rows:results,signups:signups.results});
 }

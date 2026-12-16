@@ -17,3 +17,6 @@ CREATE TRIGGER IF NOT EXISTS reminder_order AFTER INSERT ON orders BEGIN
  UPDATE reminders SET state=CASE WHEN step>0 THEN 'Ordered after email' ELSE 'Ordered' END
  WHERE state IN ('Pending','Finished','Failed') AND (checkout=NEW.request_id OR id IN (SELECT reminder FROM reminder_resumes WHERE checkout=NEW.request_id) OR email=lower(trim(NEW.email)));
 END;
+CREATE TABLE IF NOT EXISTS reminder_delivery(
+ reminder TEXT PRIMARY KEY, detail TEXT NOT NULL, updated INTEGER NOT NULL DEFAULT(unixepoch())
+);

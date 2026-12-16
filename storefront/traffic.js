@@ -70,7 +70,7 @@ export async function renderTraffic(api){
 async function reminderPanel(root,api,days,request){
   const panel=el('section','','traffic-card');
   root.append(panel);
-  async function refresh(){
+  async function refresh(openId){
     const data=await api('/admin/reminders?days='+days);
     if(request!==latest||document.getElementById('owner').hidden)return;
     panel.replaceChildren(el('h2','Email signup & reminders'));
@@ -81,8 +81,15 @@ async function reminderPanel(root,api,days,request){
       button.onclick=async()=>{
         if(!confirm(prompt))return;
         button.disabled=true;
-        try{await api('/admin/reminders',body);await refresh()}
-        catch(error){panel.prepend(el('p',error.message));button.disabled=false}
+        const note=el('p',body.id?'Requesting email…':'Saving…');
+        note.setAttribute('role','status');button.after(note);
+        let feedback;
+        try{await api('/admin/reminders',body);feedback=body.id?'Accepted by Resend. Check delivery in Resend Emails.':'Saved.'}
+        catch(error){feedback=error.message}
+        try{await refresh(body.id)}catch{button.disabled=false}
+        note.textContent=feedback;
+        const target=[...panel.querySelectorAll('details')].find(d=>d.dataset.id===body.id&&body.id);
+        if(target)target.querySelector('summary').after(note);else panel.prepend(note);
       };
     }
     action(toggle,{enabled:!data.enabled},data.enabled?'Pause new popup signups and reminders?':'Enable signup popup and automatic emails for opted-in bags, including pending reminders?');
@@ -93,10 +100,12 @@ async function reminderPanel(root,api,days,request){
     if(!data.rows.length)panel.append(el('p','No matching bags yet.'));
     for(const row of data.rows){
       const card=el('details','','traffic-card'),items=JSON.parse(row.items);
-      card.style.overflowWrap='anywhere';
+      card.dataset.id=row.id;card.open=row.id===openId;card.style.overflowWrap='anywhere';
       const total=items.reduce((sum,i)=>sum+i.price*i.qty,0);
-      card.append(el('summary',[row.customer||'Guest',row.city,money(total),row.state,row.step+'/3 sent'].filter(Boolean).join(' · ')),
-        el('p',row.email+' · Last activity '+time.format(row.seen*1000)+(row.sent?' · Last sent '+time.format(row.sent*1000):'')+(row.attempts?' · Check send status on refresh':'')));
+      card.append(el('summary',[row.customer||'Guest',row.city,money(total),row.state,row.step+'/3 accepted'].filter(Boolean).join(' · ')),
+        el('p',row.email+' · Last activity '+time.format(row.seen*1000)+(row.sent?' · Last sent '+time.format(row.sent*1000):'')));
+      if(row.detail)card.append(el('p',row.detail));
+      if(row.retry>Date.now()/1000&&row.step===0&&['Pending','Failed'].includes(row.state))card.append(el('p','Retry available from '+time.format(row.retry*1000)+' PKT'));
       for(const i of items){
         const line=el('p',[i.name,i.size,'× '+i.qty,money(i.qty*i.price)].filter(Boolean).join(' · '));
         if(i.image){
@@ -106,7 +115,7 @@ async function reminderPanel(root,api,days,request){
         card.append(line);
       }
       if(data.enabled&&row.manual){
-        const send=el('button','Send first reminder now');send.type='button';
+        const send=el('button',row.state==='Failed'?'Retry first reminder':'Send first reminder now');send.type='button';
         action(send,{id:row.id},'Send the first reminder to '+row.email+' now?');card.append(send);
       }
       panel.append(card);
