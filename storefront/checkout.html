@@ -6,7 +6,7 @@
 <title>Checkout · Mehrab Essentials</title>
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/campaigns.css">
 <link rel="stylesheet" href="/checkout.css">
-<script defer src="/catalog.js"></script><script defer src="/analytics.js?v=2"></script><script defer src="/checkout.js?v=2"></script>
+<script defer src="/catalog.js"></script><script defer src="/analytics.js?v=2"></script><script defer src="/checkout.js?v=recovery1"></script>
 </head>
 <body>
 <header class="masthead checkout-masthead">
@@ -24,6 +24,7 @@
           <label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
           <label>Email <span>(optional)</span><input name="email" type="email" autocomplete="email" maxlength="254"></label>
         </div>
+        <div id="reminder-box" hidden><label class="checkout-opt-in"><input type="checkbox" id="remind" autocomplete="off"><span>Save my email, name, city and bag for up to 30 days and send up to 3 reminders if I leave checkout. Optional. Unsubscribe anytime.</span></label><div id="reminder-check"></div><small id="reminder-note" role="status"></small></div>
         <label>City<input name="city" autocomplete="address-level2" maxlength="60" required></label>
         <label>Delivery address<textarea name="address" autocomplete="street-address" required maxlength="500" rows="3"></textarea></label>
         <div class="checkout-payment"><p>Payment</p><strong>Cash on delivery</strong></div>

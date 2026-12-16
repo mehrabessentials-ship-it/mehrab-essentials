@@ -141,3 +141,78 @@ form.elements.city.addEventListener('input', () => {
 });
 acceptance.addEventListener('change', () => { button.disabled = placing || fee === undefined || !acceptance.checked; });
 quoteOrder();
+
+async function reminders(){
+  const endpoint='/checkout/reminders';
+  const post=(body,path=endpoint)=>fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:true});
+  const resume=location.hash.match(/^#resume=([a-f0-9]{48})$/);
+  if(resume){
+    history.replaceState(null,'','/checkout');
+    const restoredId=crypto.randomUUID();
+    const result=await post({secret:resume[1],checkout:restoredId},'/checkout/restore');
+    if(!result.ok){message.textContent='Saved bag expired. Please select your items again.';return}
+    const saved=(await result.json()).items;
+    if(!items.length||confirm('Replace your current bag with the saved items? Prices will be refreshed.')){
+      localStorage.setItem('mehrab-bag',JSON.stringify(saved));
+      sessionStorage.setItem('mehrab-checkout-id',restoredId);
+      location.reload();
+    }
+    return;
+  }
+  if(!items.length||!(await (await fetch(endpoint)).json()).enabled)return;
+  const {sitekey}=await import('/verify.js?v=reminder');
+  const box=get('remind'),note=get('reminder-note'),email=form.elements.email;
+  let id,widget,saved=false,timer,busy=false,changed=false;
+  const checkout=sessionStorage.getItem('mehrab-checkout-id')||crypto.randomUUID();
+  sessionStorage.setItem('mehrab-checkout-id',checkout);
+  box.checked=false;
+  get('reminder-box').hidden=false;
+  function stop(){
+    clearTimeout(timer);
+    if(widget!==undefined)window.turnstile.remove(widget);
+    widget=undefined;
+    const old=id;
+    id=null;saved=false;busy=false;changed=false;note.textContent='';
+    if(old)post({id:old,cancel:true}).then(r=>{if(!r.ok)throw Error()}).catch(()=>note.textContent='Unable to confirm cancellation. You can unsubscribe in any reminder.');
+  }
+  async function save(verification){
+    if(!id||placing||!box.checked)return;
+    if(busy){changed=true;return}
+    const current=id;
+    busy=true;changed=false;
+    try{
+      const result=await post({id,checkout,verification,consent:true,items,email:email.value.trim(),
+        customer:form.elements.customer.value,city:form.elements.city.value});
+      if(!result.ok)throw Error();
+      if(current!==id)return;
+      saved=true;busy=false;
+      note.textContent='Request received. Previous unsubscribes are respected.';
+      if(widget!==undefined)window.turnstile.remove(widget);
+      widget=undefined;
+      if(changed)save();
+    }catch{
+      if(current!==id)return;
+      busy=false;
+      note.textContent='Could not save reminders. You can still place your order.';
+    }
+  }
+  function start(){
+    if(!box.checked||placing)return;
+    if(!email.value||!email.validity.valid){note.textContent='Enter your email to enable reminders.';return}
+    if(!window.turnstile?.render){timer=setTimeout(start,500);return}
+    id=crypto.randomUUID();
+    note.textContent='Verifying reminder request…';
+    widget=window.turnstile.render(get('reminder-check'),{sitekey,action:'reminder',size:'flexible','response-field':false,
+      callback:save,'error-callback':()=>{note.textContent='Reminder verification failed. Checkout is still available.';return true}});
+  }
+  box.onchange=()=>box.checked?start():stop();
+  email.addEventListener('input',()=>{stop();if(box.checked)timer=setTimeout(start,700)});
+  for(const field of form.querySelectorAll('input:not([type=checkbox]),textarea')){
+    if(field===email)continue;
+    field.addEventListener('input',()=>{
+      if(busy)changed=true;
+      if(saved){clearTimeout(timer);timer=setTimeout(()=>save(),600)}
+    });
+  }
+}
+reminders().catch(()=>{if(location.hash.startsWith('#resume='))message.textContent='Unable to load saved bag.'});

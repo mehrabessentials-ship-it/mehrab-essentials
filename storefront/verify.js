@@ -1,5 +1,5 @@
 // Public site key for the Mehrab preview hostname. The private key stays in the Worker.
-const sitekey = '0x4AAAAAAGxKkgFraM3As4tn';
+export const sitekey = '0x4AAAAAAGxKkgFraM3As4tn';
 export function setupCheck(button,action) {
   let id, token = '';
   const box = document.createElement('div');

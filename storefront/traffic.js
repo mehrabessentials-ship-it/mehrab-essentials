@@ -62,4 +62,50 @@ export async function renderTraffic(api){
     if(!list.children.length)list.append(el('p','No matching abandoned bags.'));
   };
   filter.onchange();
+  await reminderPanel(root,api,days,request);
+}
+
+async function reminderPanel(root,api,days,request){
+  const panel=el('section','','traffic-card');
+  root.append(panel);
+  async function refresh(){
+    const data=await api('/admin/reminders?days='+days);
+    if(request!==latest||document.getElementById('owner').hidden)return;
+    panel.replaceChildren(el('h2','Checkout reminders'));
+    const toggle=el('button',data.enabled?'Pause reminders':'Enable reminders');
+    toggle.type='button';toggle.disabled=!data.ready;
+    panel.append(el('p',data.ready?'Optional email consent · 1h, 24h and 48h · up to 30 attempts per UTC day. Pausing stops new captures and sends.':'Set RESEND_API_KEY, RECOVERY_FROM and Turnstile before enabling.'),toggle);
+    function action(button,body,prompt){
+      button.onclick=async()=>{
+        if(!confirm(prompt))return;
+        button.disabled=true;
+        try{await api('/admin/reminders',body);await refresh()}
+        catch(error){panel.prepend(el('p',error.message));button.disabled=false}
+      };
+    }
+    action(toggle,{enabled:!data.enabled},data.enabled?'Pause all checkout reminders?':'Enable automatic emails for opted-in checkouts, including pending reminders?');
+    panel.append(el('p','Latest 100 opted-in checkouts inactive for 30+ minutes · Pakistan time · excludes delivery. A manual send replaces the first reminder.'));
+    if(!data.rows.length)panel.append(el('p','No matching checkouts yet.'));
+    for(const row of data.rows){
+      const card=el('details','','traffic-card'),items=JSON.parse(row.items);
+      card.style.overflowWrap='anywhere';
+      const total=items.reduce((sum,i)=>sum+i.price*i.qty,0);
+      card.append(el('summary',[row.customer||'Guest',row.city,money(total),row.state,row.step+'/3 sent'].filter(Boolean).join(' · ')),
+        el('p',row.email+' · Last activity '+time.format(row.seen*1000)+(row.sent?' · Last sent '+time.format(row.sent*1000):'')+(row.attempts?' · Check send status on refresh':'')));
+      for(const i of items){
+        const line=el('p',[i.name,i.size,'× '+i.qty,money(i.qty*i.price)].filter(Boolean).join(' · '));
+        if(i.image){
+          const img=el('img');img.src=i.image;img.width=50;img.loading='lazy';img.alt='';
+          img.style.verticalAlign='middle';img.style.marginRight='12px';line.prepend(img);
+        }
+        card.append(line);
+      }
+      if(data.enabled&&row.manual){
+        const send=el('button','Send first reminder now');send.type='button';
+        action(send,{id:row.id},'Send the first reminder to '+row.email+' now?');card.append(send);
+      }
+      panel.append(card);
+    }
+  }
+  try{await refresh()}catch{panel.textContent='Checkout reminders unavailable. Check recovery database setup.'}
 }

@@ -1,3 +1,4 @@
+import {recoveryAdmin} from "./recovery.mjs";
 import {insights} from "./traffic.mjs";
 import {seoAdmin} from "./seo.mjs";
 import {promotionsAdmin} from "./promotions.mjs";
@@ -73,6 +74,7 @@ export async function admin(request, env, path) {
     return json({ products: results.map(row => ({ slug: row.slug, name: row.name,
       sizes: JSON.parse(row.sizes), collectionSlugs: row.data ? JSON.parse(row.data).collectionSlugs : [] })) });
   }
+  if(path==="/admin/reminders")return recoveryAdmin(request,env);
   if(path==="/admin/traffic" && request.method==="GET")return insights(request,db);
   if(path==="/admin/seo") return seoAdmin(request,db);
   if(path.startsWith("/admin/popups")) {

@@ -1,3 +1,4 @@
+import {recovery,tick} from "./recovery.mjs";
 import {collect} from "./traffic.mjs";
 import { storefront, indexing, productPath } from "./seo.mjs";
 import {popupImage} from "./promotions.mjs";
@@ -69,6 +70,7 @@ async function template(env, request, file, marker, value) {
 }
 
 export default {
+  async scheduled(event,env){ await tick(env); },
   async fetch(request, env) {
     const head = request.method === "HEAD";
     const res = await route(head ? new Request(request.url,{headers:request.headers}) : request, env);
@@ -84,6 +86,7 @@ async function route(request, env) {
     }
 
     try {
+      if (["/checkout/reminders","/checkout/restore"].includes(path)||path.startsWith("/checkout/unsubscribe/")) return await recovery(request,env,path,publicCatalog);
       if (path==='/shop-event' && request.method==='POST') return await collect(request,env);
       if(request.method==="GET" && path.startsWith("/media/uploads/studio/")) return await studioImage(db,path);
       if (request.method==="GET" && path.startsWith("/popup-image/")) return await popupImage(db,path.slice("/popup-image/".length));
