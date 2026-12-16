@@ -28,7 +28,7 @@ async function send(env,job){
   const id=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
   if(!await db.prepare("SELECT 1 FROM order_mail WHERE order_id=? AND kind=? AND state='Queued'").bind(job.order_id,job.kind).first())return;
   try{
-   const res=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
+   const res=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),
     headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','User-Agent':'MehrabEssentials/1.0','Idempotency-Key':'order/'+id+'/'+row.kind},
     body:message(row,from)});
    const data=await res.json().catch(()=>null);

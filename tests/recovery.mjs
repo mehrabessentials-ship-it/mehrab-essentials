@@ -21,6 +21,7 @@ const age=s=>db.prepare('UPDATE reminders SET seen=unixepoch()-?,sent=0 WHERE id
 const sent=[];
 globalThis.fetch=async(url,init)=>{
  if(url.startsWith('https://challenges.cloudflare.com/'))return Response.json({success:true,hostname:'mehrabessentials.com',action:JSON.parse(init.body).response});
+ assert.equal(init.redirect,'manual');
  assert.equal(url,'https://api.resend.com/emails');sent.push(init.headers['Idempotency-Key']);return Response.json({id:'test'});
 };
 assert.equal((await capture(body)).status,400);

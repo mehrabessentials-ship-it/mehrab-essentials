@@ -171,7 +171,7 @@ async function deliver(e,id,manual=false){
  if(!await db.prepare(`SELECT id FROM reminders WHERE id=? AND step=? AND ${active} AND (SELECT enabled FROM reminder_settings WHERE id=1)=1`).bind(id,row.step).first())return 'Reminder stopped or paused.';
  let detail;
  try{
-  const res=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
+  const res=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),
    headers:{Authorization:'Bearer '+e.RESEND_API_KEY.trim(),'User-Agent':'MehrabEssentials/1.0','Content-Type':'application/json','Idempotency-Key':'mehrab/'+id+'/'+row.step},body});
   const result=await res.json().catch(()=>null);
   if(!res.ok)detail=mailProblem(res.status,result);

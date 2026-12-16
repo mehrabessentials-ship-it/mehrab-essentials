@@ -46,6 +46,7 @@ const mailEnv={DB:D,RESEND_API_KEY:'mock',RECOVERY_FROM:'test@example.com'};
 const inbox=[];
 let reject=false;
 globalThis.fetch=async(url,opts)=>{
+ assert.equal(opts.redirect,'manual');
  assert.equal(url,'https://api.resend.com/emails');
  inbox.push({key:opts.headers['Idempotency-Key'],...JSON.parse(opts.body)});
  return reject?Response.json({name:'rate_limit_exceeded'},{status:429}):Response.json({id:'mail-id'});
