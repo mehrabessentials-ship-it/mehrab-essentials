@@ -1,3 +1,4 @@
+import {sendOrders} from "./order-mail.mjs";
 import {recovery,tick} from "./recovery.mjs";
 import {collect} from "./traffic.mjs";
 import { storefront, indexing, productPath } from "./seo.mjs";
@@ -70,10 +71,13 @@ async function template(env, request, file, marker, value) {
 }
 
 export default {
-  async scheduled(event,env){ await tick(env); if(event.cron && new Date(event.scheduledTime).getUTCMinutes()===0)await env.DB.prepare("DELETE FROM shop_locations WHERE recorded<unixepoch()-2592000").run(); },
-  async fetch(request, env) {
+  async scheduled(event,env){ await Promise.all([sendOrders(env),tick(env)]); if(event.cron && new Date(event.scheduledTime).getUTCMinutes()===0)await env.DB.prepare("DELETE FROM shop_locations WHERE recorded<unixepoch()-2592000").run(); },
+  async fetch(request, env, ctx) {
     const head = request.method === "HEAD";
     const res = await route(head ? new Request(request.url,{headers:request.headers}) : request, env);
+    if(ctx&&res.ok&&request.method==="POST"&&new URL(request.url).pathname==="/admin/orders"){
+      ctx.waitUntil(sendOrders(env).catch(()=>console.warn("Order email queue unavailable")));
+    }
     return indexing(request,res,head);
   }
 };

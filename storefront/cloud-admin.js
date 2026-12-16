@@ -32,6 +32,13 @@ function chooseOrder(order) {
   find("order-form-title").textContent = `Edit ${order.order_number}`;
   find("order-customer").textContent = [order.customer, order.phone, order.email, order.address, order.city]
     .filter(Boolean).join(" · ");
+  let mail=find("order-email-status");
+  if(!mail){
+    mail=document.createElement("p");mail.id="order-email-status";
+    mail.style.cssText="white-space:pre-line;overflow-wrap:anywhere";
+    find("order-customer").after(mail);
+  }
+  mail.textContent=(order.mail||[]).join("\n");
   const lines = JSON.parse(order.lines);
   find("order-items").replaceChildren(...lines.map(line => {
     const item = document.createElement("li");

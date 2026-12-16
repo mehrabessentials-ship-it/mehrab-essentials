@@ -102,6 +102,12 @@ export async function orderAdmin(request, db, path) {
         WHERE order_id=orders.id ORDER BY id DESC LIMIT 1),'') AS delivery_time FROM orders ORDER BY created DESC`).all();
     const counts = await db.prepare(`SELECT COUNT(*) AS total,
       COUNT(CASE WHEN status NOT IN ('Delivered', 'Cancelled') THEN 1 END) AS pending FROM orders`).first();
+    const mail=await db.prepare("SELECT order_id,kind,state,detail FROM order_mail ORDER BY created").all();
+    const byOrder=new Map(results.map(o=>[o.id,o]));
+    for(const m of mail.results){
+      const order=byOrder.get(m.order_id);
+      if(order)(order.mail??=[]).push([m.kind,m.state,m.detail].filter(Boolean).join(" · "));
+    }
     return json({ orders: results, choices:await choices(db), ...counts });
   }
 
