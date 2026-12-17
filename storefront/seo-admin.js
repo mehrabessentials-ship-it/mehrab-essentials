@@ -28,7 +28,7 @@ export function setupSeo(find,api){
  el('form').onsubmit=async e=>{
    e.preventDefault();
    const data={path:list.value};
-   for(const k of ['title','desc','ga','google'])data[k]=el(k).value.trim();
+   for(const k of ['title','desc','ga','google','pixel'])data[k]=el(k).value.trim();
    try{
      await api('/admin/seo',data);
      fields[data.path]=data;
@@ -37,9 +37,8 @@ export function setupSeo(find,api){
  };
  return async()=>{
    ({pages,fields}=await api('/admin/seo'));
-   for(const k of ['ga','google'])el(k).value=fields.google?.[k]||'';
+   for(const k of ['ga','google','pixel'])el(k).value=fields.google?.[k]||'';
    el('filter').value='';
    filter();
  };
 }
-

@@ -1,4 +1,5 @@
 
+import {feed} from './feed.mjs';
 import {policy,retired} from './legacy.mjs';
 import {pages} from './pages.mjs';
 import {json,readJson,InputError} from './checkout.mjs';
@@ -31,7 +32,7 @@ function defaults(path,g){
  const [title,desc]=g?[g.title,g.desc]:pages[path];
  return {path,title:title+' | Mehrab Essentials',desc};
 }
-async function settings(db){
+export async function settings(db){
  const r=await db.prepare("SELECT key,value FROM config WHERE key LIKE 'seo:%'").all();
  return Object.fromEntries(r.results.map(x=>[x.key.slice(4),JSON.parse(x.value)]));
 }
@@ -42,10 +43,11 @@ export async function seoAdmin(request,db){
    return json({fields:await settings(db),pages:[...Object.keys(pages).map(x=>defaults(x)),...all.map(g=>defaults(g.path,g))]});
  }
  if(request.method!=='POST')return json({error:'Method not allowed'},405);
- const {path,title,desc,ga,google}=await readJson(request)||{};
+ const {path,title,desc,ga,google,pixel}=await readJson(request)||{};
+ if(pixel!==undefined&&(typeof pixel!=='string'||!/^(?:[0-9]{5,25})?$/.test(pixel)))throw new InputError('Check your Meta Pixel ID.');
  if([path,title,desc,ga,google].some(x=>typeof x!=='string')||!(Object.hasOwn(pages,path)||/^\/products\/[a-z0-9_-]+$/i.test(path))||title.length>100||desc.length>300||!/^(G-[A-Z0-9]{4,30})?$/.test(ga)||!/^[a-zA-Z0-9_-]{0,160}$/.test(google))throw new InputError('Check your SEO fields and Google IDs.');
  const save=(k,v)=>db.prepare("INSERT OR REPLACE INTO config(key,value) VALUES(?,?)").bind('seo:'+k,JSON.stringify(v));
- await db.batch([save(path,{title:title.trim(),desc:desc.trim()}),save('google',{ga,google})]);
+ await db.batch([save(path,{title:title.trim(),desc:desc.trim()}),save('google',{ga,google,pixel:pixel??(await settings(db)).google?.pixel})]);
  return json({saved:true});
 }
 export function indexing(request,res,head){
@@ -85,6 +87,7 @@ export async function storefront(url,env,publicCatalog){
  if(path==='/robots.txt')return new Response('User-agent: *\nAllow: /\n'+(origin===domain?'Sitemap: '+domain+'/sitemap.xml\n':''));
  if(Object.hasOwn(aliases,path))return redirect(aliases[path]);
  if(['/product.html','/cloud-admin.html','/checkout.html'].includes(path))return new Response('Not found',{status:404});
+ if(path==='/google-products.xml')return feed(groups((await publicCatalog(env.DB)).catalog),origin);
  const product=path.startsWith('/products/');
  if(!product&&!Object.hasOwn(pages,path)&&path!=='/sitemap.xml')return;
  const all=product||categories.includes(path)||path==='/sitemap.xml'?groups((await publicCatalog(env.DB)).catalog):[];
@@ -126,14 +129,14 @@ export async function storefront(url,env,publicCatalog){
    body=body.replace('<!-- product-policy -->',()=>note).replace('<!-- product-reviews -->',()=>reviewsHtml(ratings));
  }
  if(path==='/privacy')body=body.replace('</main>','<h2>Optional product reviews</h2><p>After a delivered order, you may provide a public display name, rating and written review using your private tracking link. We store these with an internal order reference to verify purchase and prevent duplicates. Only the display name, rating, review and review date are shown on product pages after moderation; order and contact details remain private. Do not include personal contact details in a review.</p></main>');
- if(path==='/privacy')body=body.replace('</main>','<h2>Optional shop analytics</h2><p>With permission, Mehrab stores random visit and bag identifiers in this browser and measures page views, referral categories, approximate city, region and country inferred by Cloudflare from your network, items, sizes, quantities, estimated totals and checkout progress. Anonymous analytics does not record form entries. Activity is reported for up to 30 days. You can decline or change this choice under Analytics preferences. Declining does not affect shopping.</p></main>');
+ if(path==='/privacy')body=body.replace('</main>','<h2>Optional shop analytics</h2><p>With permission, Mehrab stores random visit and bag identifiers in this browser and measures page views, referral categories, approximate city, region and country inferred by Cloudflare from your network, items, sizes, quantities, estimated totals and checkout progress. Anonymous analytics does not record form entries. Activity is reported for up to 30 days. You can decline or change this choice under Analytics preferences. Declining does not affect shopping.</p><p>If enabled and allowed, Google Analytics measures product views, bag events, checkout and orders. A separate optional Meta Pixel choice allows advertising measurement and retargeting. These providers may receive browser and network identifiers, cookies, product IDs, quantities, order values and a transaction identifier. Their own retention policies apply. Change your choice in Analytics preferences.</p></main>');
  const schema=g?{'@type':'Product',name:g.title,image:[photo],description:desc,brand:{'@type':'Brand',name:'Mehrab Essentials'},color:g.p.colors?.[0],material:g.p.fabric,size:g.p.sizes?.length?g.p.sizes:undefined,...reviewSchema(ratings),offers:g.items.map(p=>({'@type':'Offer',name:p.name,sku:p.slug,url:canonical,priceCurrency:'PKR',price:p.price,shippingDetails:shippingBySlug[p.slug],hasMerchantReturnPolicy:merchantReturnPolicy(origin),availability:'https://schema.org/'+(p.inStock?'InStock':'OutOfStock'),priceSpecification:p.originalPrice>p.price?{'@type':'UnitPriceSpecification',priceType:'https://schema.org/StrikethroughPrice',price:p.originalPrice,priceCurrency:'PKR'}:undefined}))}:path==='/'?{'@type':'OnlineStore',name:'Mehrab Essentials',url:canonical,hasMerchantReturnPolicy:merchantReturnPolicy(origin,true),logo:origin+'/media/mehrab-logo.png',sameAs:['https://www.instagram.com/mehrabessentials/']}:{'@type':categories.includes(path)?'CollectionPage':'WebPage',name:title,description:desc,url:canonical};
- const {ga,google}=origin===domain?fields.google||{}:{};
+ const {ga,google,pixel}=origin===domain?fields.google||{}:{};
  const head=`<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(canonical)}">
  ${Object.entries({title,description:desc,image:photo,url:canonical,type:g?'product':'website',site_name:'Mehrab Essentials'}).map(([k,v])=>`<meta property="og:${k}" content="${esc(v)}">`).join('\n')}
  <meta name="twitter:card" content="summary_large_image">
  <script type="application/ld+json">${JSON.stringify({'@context':'https://schema.org',...schema}).replaceAll('<','\\u003c')}</script>
  ${google?`<meta name="google-site-verification" content="${esc(google)}">`:''}
- ${origin===domain?`<script defer src="/analytics.js?v=geo1" data-id="${esc(ga||'')}"></script>${g||path==='/'||categories.includes(path)?'<script defer src="/welcome.js"></script>':''}`:''}`;
+ ${origin===domain?`<script defer src="/analytics.js?v=growth1" data-pixel="${esc(pixel||'')}" data-id="${esc(ga||'')}"></script>${g||path==='/'||categories.includes(path)?'<script defer src="/welcome.js"></script>':''}`:''}`;
  return html(body.replace(/<title>.*?<\/title>|<meta name="description"[^>]*>/gi,'').replace('</head>',()=>head+'</head>'));
 }

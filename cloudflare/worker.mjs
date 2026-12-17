@@ -2,7 +2,8 @@ import {orderReviews} from "./reviews.mjs";
 import {sendOrders} from "./order-mail.mjs";
 import {recovery,tick} from "./recovery.mjs";
 import {collect} from "./traffic.mjs";
-import { storefront, indexing, productPath } from "./seo.mjs";
+import {merchantId} from "./feed.mjs";
+import { settings, storefront, indexing, productPath } from "./seo.mjs";
 import {popupImage} from "./promotions.mjs";
 import { orderPage } from "./order-page.mjs";
 import { studioImage } from "./studio.mjs";
@@ -46,6 +47,7 @@ async function publicCatalog(db) {
       ...details,
       slug: row.slug,
       productPath: productPath(row.slug),
+      merchantIds: Object.fromEntries(['',...sizes].map(size=>[size,merchantId(row.slug,size)])),
       name: row.name,
       sizes,
       price: discount(row.price, rate),
@@ -66,7 +68,12 @@ function escapeHtml(text) {
 async function template(env, request, file, marker, value) {
   const asset = await env.ASSETS.fetch(new URL(file, request.url));
   if (!asset.ok) return asset;
-  return new Response((await asset.text()).replaceAll(marker, escapeHtml(value)), {
+  let body=(await asset.text()).replaceAll(marker, escapeHtml(value));
+  if(file==='/checkout.html'){
+    const ids=await settings(env.DB).then(cfg=>cfg.google||{}).catch(()=>({}));
+    body=body.replace('__GA_ID__',escapeHtml(ids.ga||'')).replace('__PIXEL_ID__',escapeHtml(ids.pixel||''));
+  }
+  return new Response(body, {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
   });
 }

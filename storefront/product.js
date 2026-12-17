@@ -169,6 +169,13 @@ if (requested) {
     result.textContent = 'Select a collar to see price and sizes.';
     current = null;showQuantity();
   }
+  const params=new URLSearchParams(location.search);
+  const advertised=catalog.find(item=>item.slug===params.get('variant')&&variantGroup(item)===group);
+  if(advertised){
+    selectProduct(advertised,advertised!==requested);
+    const size=params.get('size');
+    if(size&&[...picker.options].some(o=>o.value===size&&!o.disabled))picker.value=size;
+  }
   const restore=history.state?.mehrabPiece;
   if(restore){
     const variant=catalog.find(p=>p.slug===restore.slug&&variantGroup(p)===group);

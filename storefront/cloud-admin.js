@@ -1,6 +1,6 @@
 import {setupReviews} from "./reviews-admin.js";
 import {editDetails, itemChanges} from "./order-editor.js";
-import {setupSeo} from "./seo-admin.js";
+import {setupSeo} from "./seo-admin.js?v=growth1";
 import {setupPopups} from "./popups.js";
 import {setupCheck} from "./verify.js";
 let signInCheck;

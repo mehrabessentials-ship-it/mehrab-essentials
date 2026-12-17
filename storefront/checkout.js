@@ -178,6 +178,7 @@ form.addEventListener('submit', async event => {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Order could not be placed.');
+    try { window.mehrabPurchase?.(result,items); } catch {}
     sessionStorage.setItem('mehrab-checkout-receipt', JSON.stringify(result));
     localStorage.removeItem('mehrab-bag');
     localStorage.removeItem('mehrab.metrics.bag');

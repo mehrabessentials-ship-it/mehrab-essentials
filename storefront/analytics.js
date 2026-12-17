@@ -1,6 +1,7 @@
 (()=>{
   if(location.origin!=='https://mehrabessentials.com'||navigator.globalPrivacyControl)return;
   const ga=document.currentScript.dataset.id;
+  const pixel=/^[0-9]{5,25}$/.test(document.currentScript.dataset.pixel)?document.currentScript.dataset.pixel:'';
   const key='mehrab.metrics.choice', sessionKey='mehrab.metrics.visit', cartKey='mehrab.metrics.bag';
   const safe=fn=>{try{return fn()}catch{return undefined}};
   // Ask previous opt-ins about the expanded scope. Preserve existing declines.
@@ -19,6 +20,16 @@
   const policy=document.createElement('a');
   policy.href='/privacy';policy.textContent='Privacy policy';panel.append(policy,document.createElement('br'));
   panel.hidden=!!safe(()=>localStorage.getItem(key)||localStorage.getItem('mehrab.analytics')==='Decline');
+  const ads=document.createElement('input');
+  ads.type='checkbox';
+  ads.checked=!!pixel&&safe(()=>localStorage.getItem('mehrab.ads')===pixel);
+  if(pixel){
+    const label=document.createElement('label');
+    label.style.display='block';
+    label.append(ads,' Also allow Meta Pixel to measure ads and retarget me using browsing, bag and purchase activity (optional).');
+    panel.append(label);
+    if(allowed()&&safe(()=>localStorage.getItem('mehrab.ads.choice'))!==pixel)panel.hidden=false;
+  }
   preferences.onclick=()=>panel.hidden=false;
   for(const value of ['Allow','Decline']){
     const button=document.createElement('button');
@@ -28,11 +39,18 @@
       const previous=allowed();
       localStorage.setItem('mehrab.geo.v1',value==='Allow'?'yes':'no');
       localStorage.setItem(key,value);
+      if(pixel){
+        localStorage.setItem('mehrab.ads.choice',pixel);
+        if(value==='Allow'&&ads.checked)localStorage.setItem('mehrab.ads',pixel);
+        else {ads.checked=false;localStorage.removeItem('mehrab.ads')}
+      }
+      revoke();
       panel.hidden=true;
       if(value==='Decline'){
         localStorage.removeItem(sessionKey);localStorage.removeItem(cartKey);
         if(ga)window['ga-disable-'+ga]=true;
-      }else if(!previous)start();
+       }else if(!previous)start();
+      else if(ads.checked&&!metaReady)external();
     });
     panel.append(button);
   }
@@ -81,15 +99,85 @@
     const {visit,source}=session();
     send({visit,source,stage:'view',geo:true});
     safe(sync);
-    if(!/^G-[A-Z0-9]+$/.test(ga))return;
-    window['ga-disable-'+ga]=false;
-    window.dataLayer=window.dataLayer||[];
-    function gtag(){window.dataLayer.push(arguments)}
-    gtag('js',new Date());
-    gtag('config',ga,{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname,page_referrer:''});
-    const script=document.createElement('script');
-    script.src='https://www.googletagmanager.com/gtag/js?id='+ga;
-    document.head.append(script);
+    safe(external);
   }
+  const readBag=()=>safe(()=>JSON.parse(localStorage.getItem('mehrab-bag')||'[]'))||[];
+  let previousBag=readBag(), googleReady=false, metaReady=false;
+  const adsAllowed=()=>allowed()&&safe(()=>localStorage.getItem('mehrab.ads')===pixel);
+  function gtag(){window.dataLayer.push(arguments)}
+  function emit(name,metaName,lines,order){
+    if(!allowed()||typeof catalog==='undefined')return;
+    const items=[];
+    for(const {slug,size,qty} of lines){
+      const p=catalog.find(product=>product.slug===slug);
+      if(!p||!Number.isInteger(qty)||qty<1)continue;
+      const id=p.merchantIds?.[size]||p.merchantIds?.['']||slug;
+      items.push({item_id:id,item_name:p.name,item_variant:size||'',price:p.price,quantity:qty});
+    }
+    if(!items.length)return;
+    const value=order?.subtotal??items.reduce((sum,item)=>sum+item.price*item.quantity,0);
+    if(googleReady&&!metaOnly)gtag('event',name,{currency:'PKR',value,items,...(order?{transaction_id:order.id,shipping:order.fee}: {})});
+    if(metaReady&&adsAllowed()&&metaName){
+      const contents=items.map(i=>({id:i.item_id,quantity:i.quantity,item_price:i.price}));
+      const data={currency:'PKR',value,contents,content_ids:contents.map(i=>i.id),content_type:'product'};
+      if(order)window.fbq('track',metaName,data,{eventID:order.id});
+      else window.fbq('track',metaName,data);
+    }
+  }
+  window.mehrabPurchase=(order,lines)=>safe(()=>{
+    if(!order?.id||!allowed()||(!googleReady&&!metaReady))return;
+    const k='mehrab.lastPurchase';
+    if(sessionStorage.getItem(k)===order.id)return;
+    emit('purchase','Purchase',lines,order);
+    sessionStorage.setItem(k,order.id);
+  });
+  window.addEventListener('mehrab:bag',()=>safe(()=>{
+    const next=readBag();
+    for(const [from,to,add] of [[previousBag,next,true],[next,previousBag,false]]){
+      const diff=to.map(line=>({...line,qty:line.qty-(from.find(x=>x.slug===line.slug&&x.size===line.size)?.qty||0)}));
+      emit(add?'add_to_cart':'remove_from_cart',add?'AddToCart':null,diff);
+    }
+    previousBag=next;
+  }));
+  window.addEventListener('pageshow',()=>{previousBag=readBag()});
+  let metaOnly=false;
+  function external(){
+    if(!allowed()||location.hash.startsWith('#resume='))return;
+    metaOnly=googleReady;
+    if(/^G-[A-Z0-9]+$/.test(ga)){
+      window['ga-disable-'+ga]=false;
+      if(!googleReady){
+        googleReady=true;
+        window.dataLayer=window.dataLayer||[];
+        gtag('js',new Date());
+        gtag('config',ga,{allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+location.pathname,page_referrer:'',...(session().source==='Direct'?{}:{campaign_source:session().source})});
+        const script=document.createElement('script');
+        script.src='https://www.googletagmanager.com/gtag/js?id='+ga;
+        document.head.append(script);
+      }
+    }
+    if(pixel&&adsAllowed()&&!metaReady){
+      metaReady=true;
+      const f=window.fbq=window._fbq=function(){f.callMethod?f.callMethod.apply(f,arguments):f.queue.push(arguments)};
+      f.queue=[];f.push=f;f.loaded=true;f.version='2.0';
+      f('set','autoConfig',false,pixel);
+      f('init',pixel);f('track','PageView');
+      const script=document.createElement('script');
+      script.src='https://connect.facebook.net/en_US/fbevents.js';
+      document.head.append(script);
+    }
+    if(checkout)emit('begin_checkout','InitiateCheckout',readBag());
+    if(!checkout&&document.body.dataset.product){
+      const slug=document.querySelector('#collar-tabs [aria-selected="true"]')?.dataset.slug||document.body.dataset.product;
+      emit('view_item','ViewContent',[{slug,size:document.getElementById('product-size')?.value,qty:1}]);
+    }
+    metaOnly=false;
+  }
+  function revoke(){
+    if(ga)window['ga-disable-'+ga]=!allowed();
+    if(metaReady)window.fbq('consent',adsAllowed()?'grant':'revoke');
+  }
+  window.addEventListener('storage',revoke);
+  window.addEventListener('pageshow',revoke);
   if(allowed())safe(start);
 })();
