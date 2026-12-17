@@ -49,7 +49,25 @@ const save = (key, value) => {
 };
 let wishlist = groupProducts(load('saved', []).map(find).filter(Boolean)).map(p=>p.slug);
 let bag = load('bag', []).filter(line => find(line.slug));
+const listingFields=['query','fabric','collar','sort'];
 let category = 'all';
+function restoreListing(){
+  const saved=history.state?.mehrabListing;
+  if(!saved)return;
+  category=filters.some(([key])=>key===saved.category)?saved.category:'all';
+  for(const field of listingFields)$(field).value=saved[field]||'';
+}
+document.addEventListener('click',event=>{
+  const link=event.target.closest('#products a[href]');
+  if(!link||event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const saved={category,y:window.scrollY};
+  for(const field of listingFields)saved[field]=$(field).value;
+  history.replaceState({...history.state,mehrabListing:saved},'');
+},true);
+window.addEventListener('popstate',()=>{
+  if(!history.state?.mehrabListing)return;
+  restoreListing();renderCatalog();
+});
 let toastTimer;
 const panel = $('panel');
 const panelContent = $('panel-content');
@@ -189,11 +207,16 @@ $('search-link').onclick = () => {
 $('query').addEventListener('input',renderCatalog);
 for (const id of ['fabric','collar','sort']) $(id).addEventListener('change',renderCatalog);
 for (const fabric of [...new Set(catalog.map(p => p.fabric).filter(Boolean))].sort()) $('fabric').add(new Option(fabric));
+restoreListing();
 updateCount();
 renderCatalog();
 renderFeatured();
 
 window.addEventListener('pageshow',event=>{
+  const saved=history.state?.mehrabListing;
+  if(saved&&Number.isFinite(saved.y)){
+    requestAnimationFrame(()=>window.scrollTo({top:saved.y,behavior:'instant'}));
+  }
   if(!event.persisted)return;
   bag=load('bag',[]).filter(line=>find(line.slug));
   updateCount();

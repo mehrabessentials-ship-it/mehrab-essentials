@@ -1,6 +1,24 @@
 const getProductElement = id => document.getElementById(id);
 const requested = catalog.find(item => item.slug === (document.body.dataset.product || location.pathname.split('/').pop()));
 if (requested) {
+  const back=document.querySelector('header a.checkout-back');
+  const isFabric=requested.collectionSlugs?.includes('unstitched')||/unstitched/i.test(requested.name);
+  const source=document.referrer?new URL(document.referrer):null;
+  const fromStore=source?.origin===location.origin&&['/','/shop','/collections/ready-to-wear','/collections/unstitched'].includes(source.pathname);
+  if(back){
+    if(isFabric){
+      back.href='/collections/unstitched';
+      back.textContent='Back to Unstitched';
+    }
+    if(fromStore){
+      if(source.pathname!=='/')back.href=source.pathname+source.search;
+      back.addEventListener('click',event=>{
+        if(history.length<2||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+        event.preventDefault();
+        history.back();
+      });
+    }
+  }
   let current = defaultSuit(requested);
   if (current !== requested) history.replaceState(null,'','/products/' + current.slug + location.search + location.hash);
   const image = getProductElement('product-image');
