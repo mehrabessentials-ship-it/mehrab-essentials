@@ -16,11 +16,15 @@ export function discount(price, rate) {
   return Math.floor((price * (10000 - rate) + 5000) / 10000);
 }
 
-export async function delivery(db, city, subtotal) {
+export async function deliverySettings(db) {
   const { results } = await db.prepare(
     "SELECT key, value FROM config WHERE key IN ('delivery_fee','city_fees','free_threshold')",
   ).all();
-  const config = Object.fromEntries(results.map(row => [row.key, row.value]));
+  return Object.fromEntries(results.map(row => [row.key, row.value]));
+}
+
+export async function delivery(db, city, subtotal) {
+  const config = await deliverySettings(db);
   const threshold = Number(config.free_threshold || 0);
   if (threshold && subtotal >= threshold) return 0;
   const cityFees = JSON.parse(config.city_fees || "{}");

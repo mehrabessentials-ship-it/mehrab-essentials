@@ -1,3 +1,4 @@
+import {orderReviews} from "./reviews.mjs";
 import {sendOrders} from "./order-mail.mjs";
 import {recovery,tick} from "./recovery.mjs";
 import {collect} from "./traffic.mjs";
@@ -90,6 +91,7 @@ async function route(request, env) {
     }
 
     try {
+      if (path.startsWith("/review/")) return await orderReviews(request,db,path.slice("/review/".length));
       if (["/checkout/signup","/checkout/reminders","/checkout/restore"].includes(path)||path.startsWith("/checkout/unsubscribe/")) return await recovery(request,env,path,publicCatalog);
       if (path==='/shop-event' && request.method==='POST') return await collect(request,env);
       if(request.method==="GET" && path.startsWith("/media/uploads/studio/")) return await studioImage(db,path);

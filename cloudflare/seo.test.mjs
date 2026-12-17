@@ -5,7 +5,7 @@ import {storefront,indexing} from './seo.mjs';
 const live='https://mehrabessentials.com';
 const preview='https://preview.workers.dev';
 const env={
- DB:{prepare:()=>({all:()=>({results:[{key:'seo:google',value:JSON.stringify({ga:'G-1234567890',google:'test-token'})}]})})},
+ DB:{prepare:sql=>({all:()=>({results:sql.includes('seo:')?[{key:'seo:google',value:JSON.stringify({ga:'G-1234567890',google:'test-token'})}]:[]}),bind:()=>({first:()=>({count:0,average:null}),all:()=>({results:[]})})})},
  ASSETS:{fetch:()=>new Response('<html><head><title>old</title></head><body>__PRODUCT_NAME__</body></html>')}
 };
 const catalog=['round-neck','sherwani-collar'].map(style=>({

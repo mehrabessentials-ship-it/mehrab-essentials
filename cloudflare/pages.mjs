@@ -32,7 +32,7 @@ export const pages={
   "/shipping": [
     "Shipping & delivery",
     "We dispatch orders from Karachi and offer cash on delivery across Pakistan. Your delivery fee is shown at checkout.",
-    "<p>We ship from Karachi across Pakistan. Cash on delivery is available and you can see the shipping fee at checkout.</p><h2>Estimated delivery times</h2><p>Karachi · 1–2 working days</p><p>Lahore, Islamabad and Rawalpindi · 2–3 working days</p><p>Other cities · 3–5 working days</p><h2>Track your order</h2><p>Open the tracking link on your order confirmation page or <a href=\"/contact\">contact us</a> with your order number.</p>"
+    "<p>We ship from Karachi across Pakistan. Cash on delivery is available and the final shipping fee is shown at checkout.</p><h2>Order preparation</h2><p>Unstitched fabric dispatches the same or next working day. Stitched suits require 4 working days for tailoring before dispatch.</p><h2>Estimated courier transit after dispatch</h2><p>Karachi · 1–2 working days</p><p>Lahore, Islamabad and Rawalpindi · 2–3 working days</p><p>Other cities · 3–5 working days</p><h2>Track your order</h2><p>Open the tracking link on your order confirmation page or <a href=\"/contact\">contact us</a> with your order number.</p>"
   ],
   "/returns": [
     "Cancellation, returns, exchanges & refunds",
@@ -41,7 +41,7 @@ export const pages={
   "/faq": [
     "Frequently asked questions",
     "Find help with sizes, payment, delivery and returns.",
-    "<h2>Which size should I choose?</h2><p>Compare a suit that fits you with our <a href=\"/size-guide\">size guide</a>. For custom sizing, contact us before ordering.</p><h2>Can I pay on delivery?</h2><p>Yes, cash on delivery is available across Pakistan.</p><h2>When will my order arrive?</h2><p>Allow 1–5 working days depending on your city. See <a href=\"/shipping\">delivery estimates</a>.</p><h2>What if the size doesn’t fit?</h2><p>Keep the tags attached and contact us within seven calendar days of delivery. Check the <a href=\"/returns\">exchange conditions</a>.</p><h2>How do I care for my kameez?</h2><p>Follow the garment’s care label. For fabric-specific advice or international orders, <a href=\"/contact\">ask our team</a>.</p>"
+    "<h2>Which size should I choose?</h2><p>Compare a suit that fits you with our <a href=\"/size-guide\">size guide</a>. For custom sizing, contact us before ordering.</p><h2>Can I pay on delivery?</h2><p>Yes, cash on delivery is available across Pakistan.</p><h2>When will my order arrive?</h2><p>Unstitched orders dispatch the same or next working day; stitched orders require 4 working days for tailoring. Courier transit takes 1–5 working days depending on your city. See <a href=\"/shipping\">delivery estimates</a>.</p><h2>What if the size doesn’t fit?</h2><p>Keep the tags attached and contact us within seven calendar days of delivery. Check the <a href=\"/returns\">exchange conditions</a>.</p><h2>How do I care for my kameez?</h2><p>Follow the garment’s care label. For fabric-specific advice or international orders, <a href=\"/contact\">ask our team</a>.</p>"
   ],
   "/terms": [
     "Terms & Conditions",

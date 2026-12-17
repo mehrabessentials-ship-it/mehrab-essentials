@@ -2,6 +2,8 @@
 import {policy,retired} from './legacy.mjs';
 import {pages} from './pages.mjs';
 import {json,readJson,InputError} from './checkout.mjs';
+import {merchantShipping,merchantReturnPolicy,shippingCopy} from './merchant-data.mjs';
+import {publicReviews,reviewSchema,reviewsHtml} from './reviews.mjs';
 const domain="https://mehrabessentials.com";
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const categories=['/shop','/collections/ready-to-wear','/collections/unstitched'];
@@ -49,7 +51,7 @@ export async function seoAdmin(request,db){
 export function indexing(request,res,head){
  const u=new URL(request.url);
  const headers=new Headers(res.headers);
- if(u.origin!==domain||/^\/(admin|checkout|track|order-confirmed|cloud-admin|product\.html)(\/|\.|$)/.test(u.pathname)||res.status>=400)headers.set('X-Robots-Tag','noindex, nofollow');
+ if(u.origin!==domain||/^\/(admin|checkout|track|review|order-confirmed|cloud-admin|product\.html)(\/|\.|$)/.test(u.pathname)||res.status>=400)headers.set('X-Robots-Tag','noindex, nofollow');
  return new Response(head?null:res.body,{status:res.status,headers});
 }
 
@@ -108,6 +110,9 @@ export async function storefront(url,env,publicCatalog){
  const title=fields[path]?.title||auto.title,desc=fields[path]?.desc||auto.desc;
  const canonical=origin+path,photo=image(g?.p,origin);
  let body;
+ const shipping=g?await merchantShipping(env.DB):null;
+ const shippingBySlug=g?Object.fromEntries(g.items.map(p=>[p.slug,shipping(p.price,loose(p))])):{};
+ const ratings=g?await publicReviews(env.DB,g.p.slug):null;
  if(g||path==='/'||path==='/size-guide'){
    const file=g?'/product.html':path==='/'?'/index.html':'/size-guide.html';
    const r=await env.ASSETS.fetch(new URL(file,origin));
@@ -115,8 +120,14 @@ export async function storefront(url,env,publicCatalog){
    body=await r.text();
    if(g)body=body.replace('<body>',()=>`<body data-product="${esc(g.p.slug)}">`).replaceAll('__PRODUCT_NAME__' ,()=>esc(g.title)).replace('id="product-image"',()=>`id="product-image" src="${esc(photo)}"`).replace('<p id="product-price">',`<p id="product-price">Rs ${Number(g.p.price).toLocaleString('en-US')}`).replace('<p id="product-description">',()=>`<p id="product-description">${esc(g.p.description||desc)}`);
  }else body=shell(pages[path][0],categories.includes(path)?listing(path,all,origin):path==='/returns'?policy:pages[path][2]);
+ if(g){
+   const copy=Object.fromEntries(g.items.map(p=>[p.slug,shippingCopy(shippingBySlug[p.slug])]));
+   const note='<div class="product-delivery-note"><p id="product-shipping-copy">'+esc(copy[g.p.slug])+'</p><p><a href="/shipping">Shipping details</a> · <a href="/returns">7-day eligible returns &amp; exchanges</a></p><script type="application/json" id="product-shipping-data">'+JSON.stringify(copy).replaceAll('<','\\u003c')+'</script></div>';
+   body=body.replace('<!-- product-policy -->',()=>note).replace('<!-- product-reviews -->',()=>reviewsHtml(ratings));
+ }
+ if(path==='/privacy')body=body.replace('</main>','<h2>Optional product reviews</h2><p>After a delivered order, you may provide a public display name, rating and written review using your private tracking link. We store these with an internal order reference to verify purchase and prevent duplicates. Only the display name, rating, review and review date are shown on product pages after moderation; order and contact details remain private. Do not include personal contact details in a review.</p></main>');
  if(path==='/privacy')body=body.replace('</main>','<h2>Optional shop analytics</h2><p>With permission, Mehrab stores random visit and bag identifiers in this browser and measures page views, referral categories, approximate city, region and country inferred by Cloudflare from your network, items, sizes, quantities, estimated totals and checkout progress. Anonymous analytics does not record form entries. Activity is reported for up to 30 days. You can decline or change this choice under Analytics preferences. Declining does not affect shopping.</p></main>');
- const schema=g?{'@type':'Product',name:g.title,image:[photo],description:desc,brand:{'@type':'Brand',name:'Mehrab Essentials'},color:g.p.colors?.[0],material:g.p.fabric,size:g.p.sizes?.length?g.p.sizes:undefined,offers:g.items.map(p=>({'@type':'Offer',name:p.name,sku:p.slug,url:canonical,priceCurrency:'PKR',price:p.price,availability:'https://schema.org/'+(p.inStock?'InStock':'OutOfStock'),priceSpecification:p.originalPrice>p.price?{'@type':'UnitPriceSpecification',priceType:'https://schema.org/StrikethroughPrice',price:p.originalPrice,priceCurrency:'PKR'}:undefined}))}:path==='/'?{'@type':'OnlineStore',name:'Mehrab Essentials',url:canonical,logo:origin+'/media/mehrab-logo.png',sameAs:['https://www.instagram.com/mehrabessentials/']}:{'@type':categories.includes(path)?'CollectionPage':'WebPage',name:title,description:desc,url:canonical};
+ const schema=g?{'@type':'Product',name:g.title,image:[photo],description:desc,brand:{'@type':'Brand',name:'Mehrab Essentials'},color:g.p.colors?.[0],material:g.p.fabric,size:g.p.sizes?.length?g.p.sizes:undefined,...reviewSchema(ratings),offers:g.items.map(p=>({'@type':'Offer',name:p.name,sku:p.slug,url:canonical,priceCurrency:'PKR',price:p.price,shippingDetails:shippingBySlug[p.slug],hasMerchantReturnPolicy:merchantReturnPolicy(origin),availability:'https://schema.org/'+(p.inStock?'InStock':'OutOfStock'),priceSpecification:p.originalPrice>p.price?{'@type':'UnitPriceSpecification',priceType:'https://schema.org/StrikethroughPrice',price:p.originalPrice,priceCurrency:'PKR'}:undefined}))}:path==='/'?{'@type':'OnlineStore',name:'Mehrab Essentials',url:canonical,hasMerchantReturnPolicy:merchantReturnPolicy(origin,true),logo:origin+'/media/mehrab-logo.png',sameAs:['https://www.instagram.com/mehrabessentials/']}:{'@type':categories.includes(path)?'CollectionPage':'WebPage',name:title,description:desc,url:canonical};
  const {ga,google}=origin===domain?fields.google||{}:{};
  const head=`<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${esc(canonical)}">
  ${Object.entries({title,description:desc,image:photo,url:canonical,type:g?'product':'website',site_name:'Mehrab Essentials'}).map(([k,v])=>`<meta property="og:${k}" content="${esc(v)}">`).join('\n')}

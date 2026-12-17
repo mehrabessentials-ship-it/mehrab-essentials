@@ -44,7 +44,7 @@ footer{letter-spacing:4px;font-size:11px;margin:24px auto;color:#67583b}
 </style><header><a href="/"><img width="88" height="88" src="/media/mehrab-logo.png" alt="Mehrab Essentials home"></a></header>
 <main><svg width="54" height="54" viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="25" cy="25" r="23"/><path d="${!order||cancelled?'M17 17L33 33M33 17L17 33':confirmed||index===4?'M13 25l8 8 16-17':'M25 10v15l10 6'}"/></svg>
 <h1>${headline}</h1><p>${note}</p>${progress}${order?'<dl>'+details+'</dl>':''}
-<nav>${action}<a href="/">Back to store</a></nav></main><footer>MEHRAB ESSENTIALS</footer></html>`,{status:order?200:404,headers:{
+<nav>${action}${!confirmed&&index===4?'<a href="/review/'+escape(code)+'">Review your purchase</a>':""}<a href="/">Back to store</a></nav></main><footer>MEHRAB ESSENTIALS</footer></html>`,{status:order?200:404,headers:{
     "Content-Type":"text/html; charset=utf-8","Cache-Control":"private, no-store","Referrer-Policy":"no-referrer",
     "X-Robots-Tag":"noindex, nofollow","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'"
   }});
