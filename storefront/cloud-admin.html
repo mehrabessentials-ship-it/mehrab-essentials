@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/cloud-admin.css">
   <link rel="stylesheet" href="/popups.css">
   <script defer src="/reports.js"></script>
-  <script type="module" src="/cloud-admin.js?v=reviews1"></script>
+  <script type="module" src="/cloud-admin.js?v=orderDelete1"></script>
 <link rel="stylesheet" href="/order-editor.css">
 <link rel="stylesheet" href="/traffic.css?v=geo1">
 </head>
@@ -125,6 +125,7 @@
         <label>Estimated delivery time (PKT, optional) <input name="delivery_time" type="time"></label>
         <label>Tracking number <input name="tracking_number" maxlength="100"></label>
         <button type="submit">Save order</button>
+        <button type="button" id="delete-order" style="background:#992b30;color:white;margin:8px 0">Delete order</button>
         <a id="order-whatsapp" target="_blank" rel="noopener noreferrer" hidden>Open in WhatsApp</a>
       </form>
     </section>

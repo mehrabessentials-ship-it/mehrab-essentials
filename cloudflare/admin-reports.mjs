@@ -1,3 +1,4 @@
+import { visibleOrder } from "./order-editor.mjs";
 import { InputError, json, readJson } from "./checkout.mjs";
 
 const pakistanDay = new Intl.DateTimeFormat("en-CA", {
@@ -80,7 +81,7 @@ export async function reportingAdmin(request, db, path) {
   }
   if (path === "/admin/reports/data" && request.method === "GET") {
     const [orders, expenseRows, sales] = await Promise.all([
-      db.prepare("SELECT COALESCE((SELECT number FROM order_numbers WHERE order_id=orders.id ORDER BY seq DESC LIMIT 1),orders.id) AS id,created,customer,status,payment,delivery_fee,paid,lines FROM orders").all(),
+      db.prepare(`SELECT COALESCE((SELECT number FROM order_numbers WHERE order_id=orders.id ORDER BY seq DESC LIMIT 1),orders.id) AS id,created,customer,status,payment,delivery_fee,paid,lines FROM orders WHERE ${visibleOrder}`).all(),
       db.prepare("SELECT date,vendor,category,type,amount FROM admin_expenses").all(),
       historicalSales(db),
     ]);

@@ -68,3 +68,28 @@ assert.equal(inbox.length,3);assert.equal(inbox[1].key,inbox[2].key);
 assert.notEqual(inbox[0].key,inbox[2].key);assert.match(inbox[2].subject,/delivered/);
 assert.match((await other()).mail.join(' '),/Delivered · Accepted by Resend/);
 console.log('Order mail: missing email, confirmed, concurrent and repeat saves, delivered and safe retry passed');
+
+import {reportingAdmin} from '../cloudflare/admin-reports.mjs';
+const remove=async data=>orderAdmin(new Request('https://example.org/admin/orders/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),D,'/admin/orders/delete');
+const beforeDelete=await get();
+for(const id of ['INVALID1','INVALID2']){
+ const initial=qty(p);
+ add(id);
+ if(id==='INVALID2')db.exec("UPDATE orders SET status='Cancelled' WHERE id='INVALID2'");
+ const order=(await get()).orders.find(row=>row.id===id);
+ const payload={id,number:id,revision:order.revision};
+ assert.equal((await remove({...payload,number:'OTHER'})).status,409);
+ assert.equal((await remove({...payload,revision:0})).status,409);
+ assert.equal(qty(p),initial-(id==='INVALID1'?1:0));
+ assert.equal((await remove(payload)).status,200);
+ assert.equal((await remove(payload)).status,409);
+ assert.equal((await edit({...order,revision:order.revision+1,status:'New'})).status,409);
+ assert.equal(qty(p),initial);
+ assert.equal(db.prepare("SELECT count(*) n FROM order_mail WHERE order_id=? AND state='Queued'").get(id).n,0);
+ assert.equal(db.prepare("SELECT status FROM orders WHERE id=?").get(id).status,'Cancelled');
+}
+assert.deepEqual((await get()).orders,beforeDelete.orders);
+assert.equal((await get()).total,beforeDelete.total);
+const report=await (await reportingAdmin({method:'GET'},D,'/admin/reports/data')).json();
+assert(!report.sales.some(row=>row.order.startsWith('INVALID')));
+console.log('Delete order: stale updates, number mismatch, stock, mail, counts and reports passed');

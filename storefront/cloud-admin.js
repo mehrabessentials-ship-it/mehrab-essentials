@@ -333,6 +333,25 @@ async function withFeedback(button, action) {
   finally { button.disabled = false; }
 }
 
+find("delete-order").addEventListener("click", event => {
+  if (!selectedOrder) return;
+  const {id, revision, order_number:number, customer, status, paid} = selectedOrder;
+  const stock = status === "Cancelled" ? "Stock is already released." : "Reserved stock will be returned.";
+  const warning = paid || ["Dispatched","Delivered"].includes(status) ? "No refund or courier cancellation will be issued. " : "";
+  if (!window.confirm(`Delete order ${number} for ${customer} (${status})?\n\n${warning}${stock} This removes it from Orders and sales reports. An audit record is retained.`)) return;
+  withFeedback(event.currentTarget, async () => {
+    await api("/admin/orders/delete", {id, revision, number});
+    if (selectedOrder?.id === id) {
+      selectedOrder = undefined;
+      orderForm.hidden = true;
+    }
+    orderList = orderList.filter(order => order.id !== id);
+    renderOrders();
+    await refresh();
+    notice(`Order ${number} deleted.`);
+  });
+});
+
 orderForm.addEventListener("submit", event => {
   event.preventDefault();
   withFeedback(orderForm.querySelector('button[type="submit"]'), async () => {

@@ -1,4 +1,4 @@
-import {displayNumber,choices,saveOrder} from "./order-editor.mjs";
+import {visibleOrder,displayNumber,choices,saveOrder} from "./order-editor.mjs";
 import { InputError, json, readJson } from "./checkout.mjs";
 
 const statuses = ["Pending", "In Progress", "New", "Confirmed", "Packed", "Dispatched", "Delivered", "Cancelled"];
@@ -95,13 +95,33 @@ export async function orderAdmin(request, db, path) {
     return json({ saved: true });
   }
 
+  if (path === "/admin/orders/delete" && request.method === "POST") {
+    const {id,revision,number}=await readJson(request);
+    if(typeof id!=="string" || typeof number!=="string" || !Number.isSafeInteger(revision))
+      throw new InputError("Select an order and confirm its number.");
+    // The existing cancellation trigger releases stock only on transition.
+    const guard=`id=? AND revision=? AND ${displayNumber}=? AND ${visibleOrder}`;
+    const token=crypto.randomUUID();
+    const marked=`EXISTS(SELECT 1 FROM order_changes WHERE order_id=? AND json_extract(changes,'$.deletion_id')=?)`;
+    const [result]=await db.batch([
+      db.prepare(`INSERT INTO order_changes(order_id,changes)
+        SELECT id,json_object('action','delete_order','number',?,'previous_status',status,'deletion_id',?)
+        FROM orders WHERE ${guard}`).bind(number,token,id,revision,number),
+      db.prepare(`UPDATE orders SET status='Cancelled',revision=revision+1
+        WHERE id=? AND revision=? AND ${marked}`).bind(id,revision,id,token),
+      db.prepare(`UPDATE order_mail SET state='Stopped',recipient='',tracking='',detail='Order deleted'
+        WHERE order_id=? AND state='Queued' AND ${marked}`).bind(id,id,token)
+    ]);
+    return result.meta.changes ? json({deleted:true}) : json({error:"Order changed or already deleted. Refresh orders."},409);
+  }
+
   if (path === "/admin/orders" && request.method === "GET") {
     const { results } = await db.prepare(`SELECT id, ${displayNumber} AS order_number, created, status, subtotal, delivery_fee, revision,
       customer, phone, address, city, email, tracking_number, tentative_delivery_date, courier, payment,
       paid, lines, tracking_token, COALESCE((SELECT json_extract(changes,'$.after.delivery_time') FROM order_changes
-        WHERE order_id=orders.id ORDER BY id DESC LIMIT 1),'') AS delivery_time FROM orders ORDER BY created DESC`).all();
+        WHERE order_id=orders.id ORDER BY id DESC LIMIT 1),'') AS delivery_time FROM orders WHERE ${visibleOrder} ORDER BY created DESC`).all();
     const counts = await db.prepare(`SELECT COUNT(*) AS total,
-      COUNT(CASE WHEN status NOT IN ('Delivered', 'Cancelled') THEN 1 END) AS pending FROM orders`).first();
+      COUNT(CASE WHEN status NOT IN ('Delivered', 'Cancelled') THEN 1 END) AS pending FROM orders WHERE ${visibleOrder}`).first();
     const mail=await db.prepare("SELECT order_id,kind,state,detail FROM order_mail ORDER BY created").all();
     const byOrder=new Map(results.map(o=>[o.id,o]));
     for(const m of mail.results){

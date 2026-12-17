@@ -1,5 +1,8 @@
 import {InputError, json, discount} from './checkout.mjs';
 
+// Retain the record and all issued numbers for audit and checkout replay protection.
+export const visibleOrder = `orders.id NOT IN (SELECT order_id FROM order_changes WHERE json_extract(changes,'$.action')='delete_order')`;
+
 export const displayNumber = 'COALESCE((SELECT number FROM order_numbers WHERE order_id=orders.id ORDER BY seq DESC LIMIT 1),orders.id)';
 
 export async function choices(db) {
@@ -21,7 +24,7 @@ export async function saveOrder(db, input) {
     status,payment,paid,delivery_fee,courier,tracking_number,tentative_delivery_date,subtotal,lines,
     coalesce((SELECT json_extract(changes,'$.after.delivery_time') FROM order_changes
       WHERE order_id=orders.id ORDER BY id DESC LIMIT 1),'') AS delivery_time
-    FROM orders WHERE id=? AND revision=?`).bind(input.id,input.revision).first();
+    FROM orders WHERE id=? AND revision=? AND ${visibleOrder}`).bind(input.id,input.revision).first();
   if (!before) return stale();
   const after = {...before};
   for (const field of statusFields) after[field]=input[field]??before[field];
