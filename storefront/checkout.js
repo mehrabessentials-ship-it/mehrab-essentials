@@ -1,5 +1,21 @@
 const get = id => document.getElementById(id);
 const form = get('checkout');
+const returnLink=document.querySelector('header a.checkout-back');
+const originPage=document.referrer?new URL(document.referrer):null;
+if(returnLink && originPage?.origin===location.origin &&
+   (originPage.pathname==='/'||originPage.pathname.startsWith('/products/')||
+    originPage.pathname==='/shop'||originPage.pathname.startsWith('/collections/'))){
+  const fromBag=originPage.pathname==='/';
+  returnLink.href=originPage.pathname+originPage.search+(fromBag?'#shop':'');
+  returnLink.textContent=fromBag?'Back to bag':originPage.pathname.startsWith('/products/')?'Back to product':'Back to shop';
+  returnLink.addEventListener('click',event=>{
+    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||history.length<2)return;
+    event.preventDefault();history.back();
+  });
+}
+window.addEventListener('pageshow',event=>{
+  if(event.persisted&&JSON.stringify(read(localStorage,'mehrab-bag',[]))!==JSON.stringify(items))location.reload();
+});
 const message = get('message');
 const button = get('place-order');
 const amount = value => 'Rs ' + value.toLocaleString('en-PK');

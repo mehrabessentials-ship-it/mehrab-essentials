@@ -20,7 +20,7 @@ if (requested) {
     }
   }
   let current = defaultSuit(requested);
-  if (current !== requested) history.replaceState(null,'','/products/' + current.slug + location.search + location.hash);
+  if (current !== requested) history.replaceState(history.state,'','/products/' + current.slug + location.search + location.hash);
   const image = getProductElement('product-image');
   const gallery = getProductElement('product-thumbnails');
   const picker = getProductElement('product-size');
@@ -34,8 +34,25 @@ if (requested) {
     else image.removeAttribute('src');
   };
 
+  let quantity=1, photoIndex=0;
+  function showQuantity(){
+    for(const stepper of document.querySelectorAll('.piece-stepper')){
+      stepper.querySelector('output').textContent=quantity;
+      stepper.querySelector('[data-step="-1"]').disabled=!current?.inStock||quantity<=1;
+      stepper.querySelector('[data-step="1"]').disabled=!current?.inStock||quantity>=20;
+    }
+    getProductElement('piece-total').textContent=current?'Rs '+(quantity*current.price).toLocaleString('en-PK'):'';
+  }
+  for(const btn of document.querySelectorAll('.piece-stepper button')){
+    btn.onclick=()=>{
+      quantity=Math.min(20,Math.max(1,quantity+Number(btn.dataset.step)));
+      result.textContent='';
+      showQuantity();
+    };
+  }
   function selectProduct(product, showCollar = false) {
     current = product;
+    showQuantity();
     panel.removeAttribute('aria-label');
     getProductElement('group-product-name').textContent = groupTitle(product);
     if (!document.querySelector("link[rel=canonical]")) document.title = groupTitle(product) + ' · Mehrab Essentials';
@@ -45,6 +62,7 @@ if (requested) {
     const focus = showCollar && shared ? photos.length - 1 : 0;
     gallery.replaceChildren();
     const choose = index => {
+      photoIndex=index;
       setImage(photos[index][0]);
       image.alt = groupTitle(product) + ' · ' + photos[index][1];
       Array.from(gallery.children).forEach((button,i) => button.setAttribute('aria-pressed', String(index === i)));
@@ -149,8 +167,26 @@ if (requested) {
     getProductElement('product-add').disabled = true;
     getProductElement('product-mobile-add').disabled = true;
     result.textContent = 'Select a collar to see price and sizes.';
-    current = null;
+    current = null;showQuantity();
   }
+  const restore=history.state?.mehrabPiece;
+  if(restore){
+    const variant=catalog.find(p=>p.slug===restore.slug&&variantGroup(p)===group);
+    if(variant){
+      quantity=restore.qty;
+      selectProduct(variant,true);
+      if([...picker.options].some(o=>o.value===restore.size&&!o.disabled))picker.value=restore.size;
+      gallery.children[restore.photo]?.click();
+    }
+  }
+  document.querySelector('a[href="/checkout"]').addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    history.replaceState({...history.state,mehrabPiece:{slug:current?.slug,size:picker.value,qty:quantity,photo:photoIndex,y:scrollY}},'');
+  });
+  window.addEventListener('pageshow',()=>{
+    const saved=history.state?.mehrabPiece;
+    if(saved)requestAnimationFrame(()=>scrollTo({top:saved.y,behavior:'instant'}));
+  });
   const mobileBuy = document.querySelector('.product-mobile-buy');
   mobileBuy.hidden = false;
   const primaryButton = getProductElement('product-add');
@@ -177,11 +213,15 @@ if (requested) {
     if (!Array.isArray(bag)) bag = [];
     const size = picker.value;
     const existing = bag.find(item => item.slug === current.slug && item.size === size);
-    if (existing) existing.qty += 1;
-    else bag.push({slug:current.slug,size,qty:1});
+    if((existing?.qty||0)+quantity>20){
+      result.textContent='Maximum 20 per size. Already in bag: '+(existing?.qty||0)+'.';
+      result.scrollIntoView({block:'center'});return;
+    }
+    if (existing) existing.qty += quantity;
+    else bag.push({slug:current.slug,size,qty:quantity});
     localStorage.setItem('mehrab-bag',JSON.stringify(bag));
     window.dispatchEvent(new Event('mehrab:bag'));
-    result.textContent = 'Added to your bag.';
+    result.textContent = quantity+' added to your bag.';
     mobileButton.textContent = 'Added to bag';
     setTimeout(() => { mobileButton.textContent = 'Add to bag'; }, 1600);
   };

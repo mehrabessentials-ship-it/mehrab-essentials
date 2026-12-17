@@ -58,9 +58,10 @@ function restoreListing(){
   for(const field of listingFields)$(field).value=saved[field]||'';
 }
 document.addEventListener('click',event=>{
-  const link=event.target.closest('#products a[href]');
+  const checkout=event.target.closest('.bag-view a[href="/checkout"]');
+  const link=checkout||event.target.closest('#products a[href]');
   if(!link||event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-  const saved={category,y:window.scrollY};
+  const saved={category,y:window.scrollY,bagOpen:!!checkout,bagScroll:panel.scrollTop};
   for(const field of listingFields)saved[field]=$(field).value;
   history.replaceState({...history.state,mehrabListing:saved},'');
 },true);
@@ -120,7 +121,7 @@ function openPanel(markup) {
 }
 
 function showProduct(p) {
-  openPanel(`<article class="detail"><div>${productPhoto(p.images[0], p.name, {id: 'detail-img', studio: true})}<div class="thumbs">${p.images.map((image,i) => `<button data-image="${image}" data-primary="${i === 0}" aria-pressed="${i === 0}" aria-label="View photo ${i+1}">${productPhoto(image, '', {studio: i === 0})}</button>`).join('')}</div></div><div><p class="eyebrow">${esc(p.fabric || 'Mehrab Essentials')}</p><h2 id="panel-title">${esc(title(p))}</h2><p><strong>${priceDisplay(p)}</strong></p><p>${esc(p.description?.startsWith('$') ? '' : p.description)}</p>${p.inStock ? `<form id="add-form" data-slug="${p.slug}">${unstitched(p) || !p.sizes?.length ? '' : `<label>Size <select aria-label="Size" name="size" required><option value="">Select size</option>${p.sizes.map(size => `<option ${p.soldOutSizes?.includes(size) ? 'disabled' : ''}>${esc(size)}</option>`).join('')}</select></label><a href="${base}/size-guide" target="_blank" rel="noopener">Size guide</a><br>`}<button class="cta">Add to bag</button></form>` : '<p>Sold out</p>'}<p><a href="${productUrl(p)}" target="_blank" rel="noopener">Open product page</a></p></div></article>`);
+  openPanel(`<article class="detail"><div>${productPhoto(p.images[0], p.name, {id: 'detail-img', studio: true})}<div class="thumbs">${p.images.map((image,i) => `<button data-image="${image}" data-primary="${i === 0}" aria-pressed="${i === 0}" aria-label="View photo ${i+1}">${productPhoto(image, '', {studio: i === 0})}</button>`).join('')}</div></div><div><p class="eyebrow">${esc(p.fabric || 'Mehrab Essentials')}</p><h2 id="panel-title">${esc(title(p))}</h2><p><strong>${priceDisplay(p)}</strong></p><p>${esc(p.description?.startsWith('$') ? '' : p.description)}</p>${p.inStock ? `<form id="add-form" data-slug="${p.slug}">${unstitched(p) || !p.sizes?.length ? '' : `<label>Size <select aria-label="Size" name="size" required><option value="">Select size</option>${p.sizes.map(size => `<option ${p.soldOutSizes?.includes(size) ? 'disabled' : ''}>${esc(size)}</option>`).join('')}</select></label><a href="${base}/size-guide" target="_blank" rel="noopener">Size guide</a><br>`}<div class="qty-tools"><button type="button" data-step="-1" aria-label="Decrease quantity" disabled>−</button><output>1</output><button type="button" data-step="1" aria-label="Increase quantity">+</button></div><p role="status"></p><button class="cta">Add to bag</button></form>` : '<p>Sold out</p>'}<p><a href="${productUrl(p)}" target="_blank" rel="noopener">Open product page</a></p></div></article>`);
 }
 
 function showSaved() {
@@ -180,13 +181,26 @@ document.addEventListener('click', event => {
   }
 });
 
+panel.addEventListener('click',event=>{
+  const btn=event.target.closest('#add-form [data-step]');
+  if(!btn)return;
+  const output=btn.form.querySelector('output');
+  const n=Math.min(20,Math.max(1,Number(output.value)+Number(btn.dataset.step)));
+  output.value=n;
+  btn.form.querySelector('[data-step="-1"]').disabled=n<=1;
+  btn.form.querySelector('[data-step="1"]').disabled=n>=20;
+});
 panel.addEventListener('submit', event => {
   event.preventDefault();
   const slug = event.target.dataset.slug;
   const size = new FormData(event.target).get('size') || '';
   const existing = bag.find(line => line.slug === slug && line.size === size);
-  if (existing) existing.qty++;
-  else bag.push({slug,size,qty:1});
+  const qty=Number(event.target.querySelector('output').value);
+  if((existing?.qty||0)+qty>20){
+    event.target.querySelector('[role=status]').textContent='Maximum 20 per size, including items in your bag.';return;
+  }
+  if (existing) existing.qty+=qty;
+  else bag.push({slug,size,qty});
   save('bag',bag);
   updateCount();
   panel.close();
@@ -216,6 +230,13 @@ window.addEventListener('pageshow',event=>{
   const saved=history.state?.mehrabListing;
   if(saved&&Number.isFinite(saved.y)){
     requestAnimationFrame(()=>window.scrollTo({top:saved.y,behavior:'instant'}));
+  }
+  if(saved?.bagOpen){
+    bag=load('bag',[]).filter(line=>find(line.slug));
+    updateCount();showBag();
+    panel.scrollTop=saved.bagScroll;
+    history.replaceState({...history.state,mehrabListing:{...saved,bagOpen:false}},'');
+    return;
   }
   if(!event.persisted)return;
   bag=load('bag',[]).filter(line=>find(line.slug));
