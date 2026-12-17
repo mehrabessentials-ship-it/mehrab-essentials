@@ -10,11 +10,15 @@ const read = (storage, key, fallback) => {
 const savedBag = read(localStorage, 'mehrab-bag', []);
 const items = Array.isArray(savedBag) ? savedBag : [];
 const products = new Map(catalog.map(product => [product.slug, product]));
-const subtotal = items.reduce((sum, item) => sum + (products.get(item.slug)?.price ?? 0) * item.qty, 0);
-const original = items.reduce((sum, item) => {
+let subtotal,original;
+function calculate(){
+subtotal = items.reduce((sum, item) => sum + (products.get(item.slug)?.price ?? 0) * item.qty, 0);
+original = items.reduce((sum, item) => {
   const product = products.get(item.slug);
   return sum + (product?.originalPrice ?? product?.price ?? 0) * item.qty;
 }, 0);
+}
+calculate();
 let check;
 if (items.length) import('/verify.js').then(({setupCheck}) => {
   check = setupCheck(button,'checkout');
@@ -39,11 +43,37 @@ function confirmation(result) {
   get('confirmation-title').focus({preventScroll: true});
 }
 
+function changeQty(item,delta){
+  if(placing)return;
+  const idx=items.indexOf(item);
+  if(idx<0)return;
+  const next=delta===0?0:item.qty+delta;
+  if(next>20&&delta>0)return;
+  const updated=items.slice();
+  if(next>0)updated[idx]={...item,qty:next};
+  else updated.splice(idx,1);
+  try{localStorage.setItem('mehrab-bag',JSON.stringify(updated))}
+  catch{message.textContent='Could not update your bag. Please allow browser storage.';return}
+  items.splice(0,items.length,...updated);
+  clearTimeout(cityTimer);quoteNumber++;fee=undefined;button.disabled=true;
+  message.textContent='';button.textContent='Place order';
+  calculate();
+  get('checkout-items').replaceChildren();
+  get('checkout-discount-row').hidden=true;
+  for(const id of ['checkout-delivery','checkout-total','checkout-subtotal'])get(id).textContent='—';
+  window.dispatchEvent(new Event('mehrab:bag'));
+  quoteOrder();
+}
 function showItems() {
   const available = items.every(item => products.get(item.slug)?.inStock && Number.isInteger(item.qty) && item.qty > 0);
   for (const item of items) {
     const product = products.get(item.slug);
-    if (!product) continue;
+    if (!product) {
+      const remove=document.createElement('button');
+      remove.type='button';remove.textContent='Remove unavailable item';
+      remove.onclick=()=>changeQty(item,0);
+      get('checkout-items').append(remove);continue;
+    }
     const line = document.createElement('li');
     line.className = 'checkout-item';
     const image = document.createElement('img');
@@ -52,8 +82,21 @@ function showItems() {
     const description = document.createElement('div');
     description.textContent = product.name.replace(/^Mehrab\s+/i, '');
     const meta = document.createElement('small');
-    meta.textContent = [item.size && 'Size ' + item.size, 'Qty ' + item.qty].filter(Boolean).join(' · ');
-    description.append(meta);
+    meta.textContent = [item.size && 'Size ' + item.size, amount(product.price)+' each'].filter(Boolean).join(' · ');
+    const tools=document.createElement('div');
+    tools.className='qty-tools';
+    function control(label,caption,delta){
+      const btn=document.createElement('button');
+      btn.type='button';btn.textContent=caption;
+      btn.setAttribute('aria-label',label+' · '+product.name+' '+(item.size||''));
+      btn.disabled=delta===1&&item.qty>=20;
+      btn.onclick=()=>changeQty(item,delta);
+      return btn;
+    }
+    const count=document.createElement('b');
+    count.textContent=String(item.qty);
+    tools.append(control('Decrease quantity','−',-1),count,control('Increase quantity','+',1),control('Remove item','Remove',0));
+    description.append(meta,tools);
     const total = document.createElement('strong');
     total.textContent = amount(product.price * item.qty);
     line.append(image, description, total);
@@ -63,12 +106,14 @@ function showItems() {
 }
 
 async function quoteOrder(refresh = false) {
-  if (!items.length && previous) return confirmation(previous);
+  if (!items.length && !savedBag.length && previous) return confirmation(previous);
   if (!items.length) {
+    button.disabled=true;fee=undefined;
+    get('checkout-subtotal').textContent=get('checkout-total').textContent=amount(0);
     message.textContent = 'Your bag is empty. Go back to the shop to add an item.';
     return;
   }
-  if (!refresh && !showItems()) {
+  if ((!refresh && !showItems()) || items.some(i=>!products.get(i.slug)?.inStock)) {
     message.textContent = 'An item is unavailable. Go back to your bag to update it.';
     return;
   }
@@ -165,9 +210,10 @@ async function reminders(){
   let timer;
   function save(){
     if(placing)return;
-    post({fromPopup:true,checkout,items,customer:form.elements.customer.value,city:form.elements.city.value}).catch(()=>{});
+    post({fromPopup:true,checkout,items,empty:!items.length,customer:form.elements.customer.value,city:form.elements.city.value}).catch(()=>{});
   }
   save();
+  window.addEventListener('mehrab:bag',()=>{clearTimeout(timer);save()});
   form.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(save,650)});
 }
 reminders().catch(()=>{if(location.hash.startsWith('#resume='))message.textContent='Unable to load saved bag.'});

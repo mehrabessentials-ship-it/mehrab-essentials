@@ -228,3 +228,15 @@ dialog[open]::backdrop { animation: fade-in 200ms ease both; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .show-intro .brand-loader { display: none; }
 }
+
+.bag-line{grid-template-columns:62px minmax(0,1fr) auto}
+.bag-line>div,.checkout-item>div{overflow-wrap:anywhere}
+.qty-tools{display:flex;align-items:center;margin-top:10px;gap:4px;flex-wrap:wrap}
+.qty-tools b{min-width:26px;text-align:center;font:500 15px Arial}
+.qty-tools button,.bag-line .qty-tools button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;min-width:40px;min-height:40px;border:1px solid #cad3d0;background:white;color:#192b25;border-radius:5px;font:20px Arial;padding:0 8px;touch-action:manipulation}
+.qty-tools button:last-child,.bag-line .qty-tools button:last-child{background:none;border:0;font:13px Arial;text-decoration:underline}
+.qty-tools button:disabled{opacity:.4;cursor:default}
+@media(max-width:540px){
+.bag-line,#checkout-items .checkout-item{grid-template-columns:52px minmax(0,1fr);align-items:start;gap:8px}
+.bag-line>strong,.checkout-item>strong{grid-column:2}
+}

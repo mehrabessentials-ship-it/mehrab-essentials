@@ -6,7 +6,7 @@ const D={prepare(sql){let p=db.prepare(sql),args=[];return{bind(...a){args=a.map
 import assert from 'node:assert/strict';
 import {collect,insights} from '../cloudflare/traffic.mjs';
 import {checkout} from '../cloudflare/checkout.mjs';
-for(const file of ['order-edit','traffic','traffic','locations','locations'])db.exec(fs.readFileSync('cloudflare/'+file+'.sql','utf8'));
+for(const file of ['order-edit','order-mail','order-mail','traffic','traffic','locations','locations'])db.exec(fs.readFileSync('cloudflare/'+file+'.sql','utf8'));
 db.exec("UPDATE stock_pools SET quantity=5; INSERT OR REPLACE INTO config(key,value) VALUES('store_discount','1300')");
 const origin='https://mehrabessentials.com',env={DB:D,TURNSTILE_SECRET:'test-fixture'};
 const visit=crypto.randomUUID(),bag=crypto.randomUUID();
@@ -71,3 +71,17 @@ db.prepare('UPDATE shop_visits SET seen=unixepoch()-301 WHERE visit=?').run(geoI
 const refresh=await (await insights(new Request(origin+'/admin/traffic?days=7&locations=1'),D)).json();
 assert.equal(refresh.locations.find(x=>x.city==='Karachi').recent,1);
 console.log('Location consent, GPC, unknown, aggregation, abandoned bags, multi-order conversion and recent activity passed');
+import {sendOrders} from '../cloudflare/order-mail.mjs';
+assert.equal(db.prepare("SELECT count(*) n FROM order_mail WHERE kind='New order'").get().n,1);
+db.exec("UPDATE orders SET status='Confirmed' WHERE status='New'");
+const notifications=[];
+globalThis.fetch=async(url,opts)=>{
+ notifications.push(JSON.parse(opts.body));
+ return Response.json({id:'owner-test'});
+};
+await Promise.all([sendOrders({...env,RESEND_API_KEY:'mock',RECOVERY_FROM:'sender@example.com'}),sendOrders({...env,RESEND_API_KEY:'mock',RECOVERY_FROM:'sender@example.com'})]);
+assert.equal(notifications.length,1);
+assert.deepEqual(notifications[0].to,['mehrabessentials@gmail.com']);
+assert.match(notifications[0].subject,/New order MEH-.*4,133/);
+assert.match(notifications[0].text,/Charcoal Grey.*M.*× 1/i);
+console.log('Owner notification queued once on checkout without customer email, replay and status update passed');

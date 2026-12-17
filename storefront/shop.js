@@ -117,7 +117,7 @@ function showBag() {
   const total = bag.reduce((sum,line) => sum+find(line.slug).price*line.qty,0);
   openPanel(`<section class="bag-view"><h2 id="panel-title">Your bag</h2>${bag.map((line,index) => {
     const p = find(line.slug);
-    return `<article class="bag-line">${productPhoto(p.images[0], '', {studio: true})}<div><a href="${productUrl(p)}" target="_blank" rel="noopener">${esc(title(p))}</a><small>${line.size ? esc(line.size)+' · ' : ''}${priceDisplay(p)}</small></div><div><button data-line="${index}" data-change="-1" aria-label="Decrease quantity">−</button> ${line.qty} <button data-line="${index}" data-change="1" aria-label="Increase quantity">+</button></div></article>`;
+    return `<article class="bag-line">${productPhoto(p.images[0], '', {studio: true})}<div><a href="${productUrl(p)}" target="_blank" rel="noopener">${esc(title(p))}</a><small>${line.size ? esc(line.size)+' · ' : ''}${priceDisplay(p)}</small><div class="qty-tools"><button data-line="${index}" data-change="-1" aria-label="Decrease quantity">−</button><b>${line.qty}</b><button data-line="${index}" data-change="1" ${line.qty>=20?"disabled":""} aria-label="Increase quantity">+</button><button data-line="${index}" data-change="0">Remove</button></div></div><strong>${money(p.price*line.qty)}</strong></article>`;
   }).join('')}${bag.length ? `<p><strong>Subtotal ${money(total)}</strong></p><p>Delivery fees can be adjusted by Mehrab before dispatch.</p><a class="cta" href="/checkout">Continue to checkout</a>` : '<p>Your bag is empty.</p>'}</section>`);
 }
 
@@ -152,7 +152,9 @@ document.addEventListener('click', event => {
       thumbnail.setAttribute('aria-pressed', String(thumbnail === button));
     }
   } else if (data.line !== undefined) {
-    bag[Number(data.line)].qty += Number(data.change);
+    const line=bag[Number(data.line)];
+    if(!line)return;
+    line.qty=data.change==='0'?0:line.qty+Number(data.change);
     bag = bag.filter(line => line.qty > 0);
     save('bag',bag);
     updateCount();
@@ -190,3 +192,10 @@ for (const fabric of [...new Set(catalog.map(p => p.fabric).filter(Boolean))].so
 updateCount();
 renderCatalog();
 renderFeatured();
+
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted)return;
+  bag=load('bag',[]).filter(line=>find(line.slug));
+  updateCount();
+  if(panel.open&&panelContent.querySelector('.bag-line'))showBag();
+});

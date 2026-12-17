@@ -6,6 +6,16 @@ function message(row,from){
  const title=delivered?'Your order has been delivered.':'Your order is confirmed.';
  const copy=delivered?'Thank you for choosing Mehrab. If your parcel hasn’t arrived, please contact us through our website.':'We’re preparing your order. You can follow its progress using the link below.';
  const total='Rs '+row.total.toLocaleString('en-PK');
+ if(row.kind==='New order'){
+  const items=JSON.parse(row.tracking);
+  const count=items.reduce((sum,item)=>sum+item.qty,0);
+  const lines=items.map(i=>[i.name||i.slug,i.size,'× '+i.qty,'Rs '+(i.price*i.qty).toLocaleString('en-PK')].filter(Boolean).join(' · '));
+  const admin='https://mehrabessentials.com/admin#orders';
+  const title='New order '+number+' · '+total+' · '+count+(count===1?' item':' items');
+  return JSON.stringify({from,to:['mehrabessentials@gmail.com'],subject:title,
+   text:['MEHRAB ESSENTIALS',title,...lines,'Open orders '+admin].join('\n'),
+   html:`<div style="max-width:520px;margin:auto;padding:28px;font:16px/1.6 Arial;color:#142720"><small>MEHRAB ESSENTIALS</small><h1 style="font:28px Georgia">New order · ${escape(number)}</h1>${lines.map(line=>'<p>'+escape(line)+'</p>').join('')}<p>Order total · <b>${total}</b></p><a href="${admin}" style="display:inline-block;padding:12px 20px;background:#162b25;color:#fff">Open orders</a></div>`});
+ }
  const url='https://mehrabessentials.com/'+(/^[a-zA-Z0-9_-]{32}$/.test(row.tracking)?'track/'+row.tracking:'');
  const label=url.endsWith('/')?'Visit Mehrab':'View order';
  return JSON.stringify({from,to:[row.recipient],subject,
