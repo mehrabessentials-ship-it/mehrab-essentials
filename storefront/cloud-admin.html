@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/cloud-admin.css">
   <link rel="stylesheet" href="/popups.css">
   <script defer src="/reports.js"></script>
-  <script type="module" src="/cloud-admin.js?v=orderMail1"></script>
+  <script type="module" src="/cloud-admin.js?v=reviews1"></script>
 <link rel="stylesheet" href="/order-editor.css">
 <link rel="stylesheet" href="/traffic.css?v=geo1">
 </head>
@@ -36,6 +36,7 @@
         <a href="#reports" data-view="reports">Reports</a>
         <a href="#products" data-view="products">Products</a>
         <a href="#inventory" data-view="inventory">Inventory</a>
+        <a href="#reviews" data-view="reviews">Customer reviews</a>
         <a href="#seo" data-view="seo">Search &amp; SEO</a>
         <a href="#popups" data-view="popups">Pop-up banners</a>
         <a href="#settings" data-view="settings">Store settings</a>
@@ -223,6 +224,14 @@
           <p role="alert" id="save-error"></p>
           <div class="tile-actions"><button type="submit">Save product</button><button type="button" id="cancel-product">Cancel</button></div>
         </form></dialog></div></div>
+      </section>
+      <section data-panel="reviews" hidden>
+        <h2>Customer reviews</h2>
+        <p>Verified purchases only. Moderate spam, abusive or private content; publish genuine reviews regardless of score.</p>
+        <div class="cloud-admin-actions"><label>Review status <select id="review-status-filter"><option value="pending">Pending</option><option value="approved">Published</option><option value="rejected">Rejected</option><option value="all">All</option></select></label>
+        <button id="review-prev" type="button" disabled>Previous</button><button id="review-next" type="button" disabled>Next</button></div>
+        <p id="review-admin-status" role="status"></p>
+        <div id="review-admin-list" style="display:grid;gap:14px"></div>
       </section>
       <section data-panel="seo" hidden>
         <h2>Search &amp; sharing</h2>

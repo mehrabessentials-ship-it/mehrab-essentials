@@ -10,6 +10,7 @@ if (requested) {
   const panel = getProductElement('collar-panel');
   const result = getProductElement('product-result');
   const group = variantGroup(requested);
+  const shippingCopy = JSON.parse(getProductElement('product-shipping-data')?.textContent || '{}');
   const setImage = path => {
     if (path) image.src = mediaUrl(path);
     else image.removeAttribute('src');
@@ -46,6 +47,8 @@ if (requested) {
     const price = getProductElement('product-price');
     const amount = value => 'Rs ' + value.toLocaleString('en-PK');
     price.textContent = amount(product.price);
+    const shipping = getProductElement('product-shipping-copy');
+    if(shipping)shipping.textContent=shippingCopy[product.slug]||'Delivery fee confirmed at checkout.';
     if (product.originalPrice > product.price) {
       const original = document.createElement('del');
       original.textContent = amount(product.originalPrice);

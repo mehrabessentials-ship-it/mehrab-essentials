@@ -1,3 +1,4 @@
+import {reviewsAdmin} from "./reviews.mjs";
 import {recoveryAdmin} from "./recovery.mjs";
 import {insights} from "./traffic.mjs";
 import {seoAdmin} from "./seo.mjs";
@@ -77,6 +78,7 @@ export async function admin(request, env, path) {
   if(path==="/admin/reminders")return recoveryAdmin(request,env);
   if(path==="/admin/traffic" && request.method==="GET")return insights(request,db);
   if(path==="/admin/seo") return seoAdmin(request,db);
+  if(path==="/admin/reviews") return reviewsAdmin(request,db);
   if(path.startsWith("/admin/popups")) {
     const response=await promotionsAdmin(request,db,path);
     if(response)return response;
