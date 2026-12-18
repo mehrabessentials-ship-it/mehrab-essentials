@@ -1,3 +1,4 @@
+import {setupSocial} from "./social-admin.js";
 import {setupReviews} from "./reviews-admin.js";
 import {editDetails, itemChanges} from "./order-editor.js";
 import {setupSeo} from "./seo-admin.js";
@@ -133,6 +134,7 @@ find("add-listing").onclick=event=>withFeedback(event.currentTarget,async()=>{
     await extras.load(location.hash==="#inventory"?"inventory":"products");
   });
 });
+const social=setupSocial(find,api,notice,withFeedback);
 const loadSeo=setupSeo(find,api);
 const reviews=setupReviews(find,api);
 const popups=setupPopups(find,api,notice,withFeedback);
@@ -154,6 +156,7 @@ function showView() {
   find("page-title").textContent = active.textContent;
   if(csrf && active.dataset.view==="traffic")loadTraffic().catch(e=>notice(e.message));
   if (csrf && active.dataset.view==="reviews") reviews.load().catch(error=>notice(error.message));
+  if (csrf && active.dataset.view==="social") social.load().catch(error=>notice(error.message));
   if (csrf && active.dataset.view==="seo") loadSeo().catch(error=>notice(error.message));
   if (csrf && active.dataset.view==="popups") popups.load().catch(error=>notice(error.message));
   if (csrf) extras.load(active.dataset.view).catch(error => notice(error.message));
@@ -177,6 +180,7 @@ function viewOwner(signedIn) {
     find("traffic-body").replaceChildren();
     popups.clear();
     reviews.clear();
+    social.clear();
     extras.clear();
     find("create-studio")?.close();
     selectedOrder = undefined;

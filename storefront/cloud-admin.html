@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/cloud-admin.css">
   <link rel="stylesheet" href="/popups.css">
   <script defer src="/reports.js"></script>
-  <script type="module" src="/cloud-admin.js?v=reviews1"></script>
+  <script type="module" src="/cloud-admin.js?v=social1"></script>
 <link rel="stylesheet" href="/order-editor.css">
 <link rel="stylesheet" href="/traffic.css?v=geo1">
 </head>
@@ -37,6 +37,7 @@
         <a href="#products" data-view="products">Products</a>
         <a href="#inventory" data-view="inventory">Inventory</a>
         <a href="#reviews" data-view="reviews">Customer reviews</a>
+        <a href="#social" data-view="social">AI Social Manager</a>
         <a href="#seo" data-view="seo">Search &amp; SEO</a>
         <a href="#popups" data-view="popups">Pop-up banners</a>
         <a href="#settings" data-view="settings">Store settings</a>
@@ -233,7 +234,27 @@
         <p id="review-admin-status" role="status"></p>
         <div id="review-admin-list" style="display:grid;gap:14px"></div>
       </section>
-      <section data-panel="seo" hidden>
+      <section data-panel="social" hidden>
+      <link rel="stylesheet" href="/social-admin.css">
+      <div id="social-manager">
+        <div class="social-heading"><div><h2>Social Media Manager</h2><p>Plan product showcases, schedule publication and track results.</p></div><button id="social-generate" type="button">Create free draft</button></div>
+        <p id="social-gates" role="status"></p>
+        <div id="social-metrics" class="social-metrics"></div>
+        <form id="social-settings" class="social-settings">
+          <label>Mode<select name="mode"><option value="paused">Paused</option><option value="approval">Approval required</option><option value="automatic">Automatic · safe factual templates</option></select></label>
+          <label>Channels<select name="channels"><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="instagram,facebook">Instagram + Facebook</option></select></label>
+          <label>Posting hour (Pakistan)<input type="number" name="hour_pkt" min="0" max="23" required></label>
+          <label>Posts/week (Mon onward)<input type="number" name="days_per_week" min="1" max="7" required></label>
+          <label>Monthly AI reservation limit (USD)<input name="budget" type="number" min="0" max="100" step="0.01" required></label>
+          <label>AI creative selection / captions<select name="ai_enabled"><option value="0">Off · free templates</option><option value="1">On · paid calls</option></select></label>
+          <button type="submit">Save settings</button>
+        </form>
+        <h3>Content queue</h3><p>Times use Pakistan Standard Time. Cancel stops queued work, not a request already sent to Meta.</p>
+        <div id="social-posts"></div>
+        <h3>Daily analytics snapshots</h3><div id="social-insights"></div>
+      </div>
+    </section>
+    <section data-panel="seo" hidden>
         <h2>Search &amp; sharing</h2>
         <p>Each colour shares one search listing across its collar styles. Leave fields blank for automatic text.</p>
         <form id="seo-form" style="display:grid;gap:18px;max-width:680px">

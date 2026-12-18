@@ -1,3 +1,4 @@
+import {socialTick,socialImage} from "./social-manager.mjs";
 import {orderReviews} from "./reviews.mjs";
 import {sendOrders} from "./order-mail.mjs";
 import {recovery,tick} from "./recovery.mjs";
@@ -72,7 +73,7 @@ async function template(env, request, file, marker, value) {
 }
 
 export default {
-  async scheduled(event,env){ await Promise.all([sendOrders(env),tick(env)]); if(event.cron && new Date(event.scheduledTime).getUTCMinutes()===0)await env.DB.prepare("DELETE FROM shop_locations WHERE recorded<unixepoch()-2592000").run(); },
+  async scheduled(event,env){ await Promise.all([sendOrders(env),tick(env),socialTick(env).catch(()=>console.warn("Social scheduler unavailable"))]); if(event.cron && new Date(event.scheduledTime).getUTCMinutes()===0)await env.DB.prepare("DELETE FROM shop_locations WHERE recorded<unixepoch()-2592000").run(); },
   async fetch(request, env, ctx) {
     const head = request.method === "HEAD";
     const res = await route(head ? new Request(request.url,{headers:request.headers}) : request, env);
@@ -91,6 +92,7 @@ async function route(request, env) {
     }
 
     try {
+      if (path.startsWith("/social-media/image/") && request.method==="GET") return await socialImage(env,path);
       if (path.startsWith("/review/")) return await orderReviews(request,db,path.slice("/review/".length));
       if (["/checkout/signup","/checkout/reminders","/checkout/restore"].includes(path)||path.startsWith("/checkout/unsubscribe/")) return await recovery(request,env,path,publicCatalog);
       if (path==='/shop-event' && request.method==='POST') return await collect(request,env);
