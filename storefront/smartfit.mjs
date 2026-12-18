@@ -1,7 +1,7 @@
 import { assess, moved, steps, edges } from './smartfit-core.mjs';
 
 // Preview is deliberately opt-in. Never expose an unvalidated size to checkout.
-if (new URLSearchParams(location.search).get('smartfit') === '1') init();
+if (['localhost','127.0.0.1','[::1]'].includes(location.hostname) || new URLSearchParams(location.search).get('smartfit') === '1') init();
 function init(){
   const picker=document.querySelector('#product-size');
   const label=document.querySelector('#product-size-label');
@@ -10,12 +10,10 @@ function init(){
   launch.id='smartfit-launch';launch.type='button';launch.hidden=true;
   launch.innerHTML='<strong>Custom size · SmartFit test</strong><small>Try private camera-guided measurement capture</small>';
   label.insertAdjacentElement('afterend',launch);
-  const updateVisibility=()=>{launch.hidden=label.hidden || picker.options.length<2 || document.querySelector('#product-add')?.disabled;};
+  const updateVisibility=()=>{launch.hidden=label.hidden || picker.options.length<2;};
   const observer=new MutationObserver(updateVisibility);
   observer.observe(label,{attributes:true,attributeFilter:['hidden']});
   observer.observe(picker,{childList:true});
-  const add=document.querySelector('#product-add');
-  if(add)observer.observe(add,{attributes:true,attributeFilter:['disabled']});
   updateVisibility();
   const dialog=document.createElement('dialog');dialog.id='smartfit-dialog';dialog.setAttribute('aria-labelledby','sf-title');
   dialog.innerHTML=`<header class="sf-header"><div><div class="sf-brand">MEHRAB · SMARTFIT</div><div class="sf-beta">PRIVATE PROTOTYPE</div></div><button type="button" class="sf-close" aria-label="Close SmartFit">×</button></header>
