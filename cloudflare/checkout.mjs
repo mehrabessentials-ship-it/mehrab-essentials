@@ -156,7 +156,12 @@ export async function checkout(request, db, originals, env) {
         OR order_id IN (SELECT id FROM orders WHERE status='Cancelled' AND id=recent_checkouts.order_id)`),
       insert,
       db.prepare(`INSERT INTO recent_checkouts(signature,order_id,expires)
-        SELECT ?,id,unixepoch()+300 FROM orders WHERE id=? AND request_id=?`).bind(signature,id,idempotencyKey)
+        SELECT ?,id,unixepoch()+300 FROM orders WHERE id=? AND request_id=?`).bind(signature,id,idempotencyKey),
+      db.prepare(`INSERT INTO order_mail(order_id,kind,state,recipient,number,total,tracking)
+        SELECT id,'Received','Queued',trim(email),id,subtotal+initial_fee,
+          json_object('token',tracking_token,'fee',initial_fee,'items',json(lines))
+        FROM orders WHERE id=? AND request_id=? AND trim(email)<>''
+        ON CONFLICT(order_id,kind) DO NOTHING`).bind(id,idempotencyKey)
     ]);
     if (!result.meta.changes) {
       const prior = await existingQuery();

@@ -83,7 +83,7 @@ export default {
   async fetch(request, env, ctx) {
     const head = request.method === "HEAD";
     const res = await route(head ? new Request(request.url,{headers:request.headers}) : request, env);
-    if(ctx&&res.ok&&request.method==="POST"&&["/admin/orders","/checkout"].includes(new URL(request.url).pathname)){
+    if(ctx&&res.ok&&request.method==="POST"&&["/admin/orders","/checkout","/checkout/signup"].includes(new URL(request.url).pathname)){
       ctx.waitUntil(sendOrders(env).catch(()=>console.warn("Order email queue unavailable")));
     }
     return indexing(request,res,head);

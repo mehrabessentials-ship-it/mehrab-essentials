@@ -1,15 +1,34 @@
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 function message(row,from){
+ if(row.kind==='Welcome'){
+  const shop='https://mehrabessentials.com/shop';
+  const stop='https://mehrabessentials.com/checkout/unsubscribe/'+row.number;
+  const subject='Welcome to Mehrab Essentials';
+  const copy='Thank you for signing up. We’ll share new arrivals, occasional offers and reminders about pieces you leave in your bag.';
+  return JSON.stringify({from,to:[row.recipient],subject,
+   text:[subject,copy,'Explore the collection '+shop,'Unsubscribe '+stop].join('\n\n'),
+   html:`<div style="max-width:500px;margin:auto;padding:32px;background:#f7f5ef;color:#162b25;font:16px/1.6 Arial"><small>MEHRAB ESSENTIALS</small><h1 style="font:32px Georgia">Welcome to Mehrab.</h1><p>${copy}</p><p>Discover our ready-to-wear shalwar kameez or choose unstitched fabric for your own tailor.</p><p><a style="background:#162b25;color:white;padding:12px 18px;display:inline-block" href="${shop}">Explore the collection</a></p><small><a href="${stop}">Unsubscribe from marketing emails</a></small></div>`});
+ }
  const delivered=row.kind==='Delivered';
  const number=row.number.replace(/[\r\n]/g,' ').slice(0,90);
  const subject='Mehrab Essentials · Order '+number+' '+row.kind.toLowerCase();
  const title=delivered?'Your order has been delivered.':'Your order is confirmed.';
  const copy=delivered?'Thank you for choosing Mehrab. If your parcel hasn’t arrived, please contact us through our website.':'We’re preparing your order. You can follow its progress using the link below.';
  const total='Rs '+row.total.toLocaleString('en-PK');
- if(row.kind==='New order'){
-  const items=JSON.parse(row.tracking);
+ if(row.kind==='New order'||row.kind==='Received'){
+  const data=JSON.parse(row.tracking);
+  const items=row.kind==='Received'?data.items:data;
   const count=items.reduce((sum,item)=>sum+item.qty,0);
   const lines=items.map(i=>[i.name||i.slug,i.size,'× '+i.qty,'Rs '+(i.price*i.qty).toLocaleString('en-PK')].filter(Boolean).join(' · '));
+  if(row.kind==='Received'){
+   const link='https://mehrabessentials.com/track/'+encodeURIComponent(data.token);
+   const fee=data.fee?'Rs '+data.fee.toLocaleString('en-PK'):'Free';
+   const title='We’ve received your order';
+   const copy='Thank you for choosing Mehrab. We’ll send another update when your order is confirmed.';
+   return JSON.stringify({from,to:[row.recipient],subject:'Order received · '+number+' · Mehrab Essentials',
+    text:['MEHRAB ESSENTIALS',title,number,copy,...lines,'Delivery · '+fee,'Cash on delivery · '+total,'Track your order '+link].join('\n'),
+    html:`<div style="max-width:500px;margin:auto;padding:30px;color:#162b25;font:16px/1.6 Arial"><small>MEHRAB ESSENTIALS</small><h1 style="font:30px Georgia">${title}</h1><b>${escape(number)}</b><p>${copy}</p>${lines.map(line=>'<p>'+escape(line)+'</p>').join('')}<p>Delivery · ${fee}<br>Cash on delivery · <b>${total}</b></p><a style="display:inline-block;background:#162b25;color:white;padding:12px 18px" href="${link}">Track your order</a></div>`});
+  }
   const admin='https://mehrabessentials.com/admin#orders';
   const title='New order '+number+' · '+total+' · '+count+(count===1?' item':' items');
   return JSON.stringify({from,to:['mehrabessentials@gmail.com'],subject:title,
@@ -28,6 +47,16 @@ async function send(env,job){
  WHERE order_id=? AND kind=? AND state='Queued' AND due<=unixepoch() AND attempts<4
  AND created>unixepoch()-82800 RETURNING *`).bind(job.order_id,job.kind).first();
  if(!row)return;
+ if(row.kind==='Welcome'||row.kind==='Received'){
+  const eligible=row.kind==='Welcome'
+   ?await db.prepare(`SELECT 1 FROM email_signups WHERE recipient=? AND consent>unixepoch()-2592000
+     AND recipient NOT IN (SELECT recipient FROM reminder_stop) AND EXISTS(SELECT 1 FROM reminder_settings WHERE id=1 AND enabled=1)`).bind(row.order_id.slice(8)).first()
+   :await db.prepare("SELECT 1 FROM orders WHERE id=? AND trim(email)=? AND status NOT IN ('Cancelled','Delivered')").bind(row.order_id,row.recipient).first();
+  if(!eligible){
+   await db.prepare("UPDATE order_mail SET state='Stopped',recipient='',tracking='',detail='Signup or order no longer eligible' WHERE order_id=? AND kind=? AND state='Queued'").bind(row.order_id,row.kind).run();
+   return;
+  }
+ }
  let state='Queued',detail='Resend request unconfirmed';
  const from=env.RECOVERY_FROM?.trim(),key=env.RESEND_API_KEY?.trim();
  if(!from||!key)detail='Check RECOVERY_FROM and RESEND_API_KEY';

@@ -6,7 +6,7 @@ const D={prepare(sql){let p=db.prepare(sql),args=[];return{bind(...a){args=a.map
 import assert from 'node:assert/strict';
 import {recovery,tick,recoveryAdmin} from '../cloudflare/recovery.mjs';
 import {checkout} from '../cloudflare/checkout.mjs';
-for(const f of ['order-edit','recovery','recovery','signup','signup'])db.exec(fs.readFileSync('cloudflare/'+f+'.sql','utf8'));
+for(const f of ['order-edit','order-mail','recovery','recovery','signup','signup'])db.exec(fs.readFileSync('cloudflare/'+f+'.sql','utf8'));
 db.exec("UPDATE stock_pools SET quantity=5; INSERT OR REPLACE INTO config(key,value) VALUES('store_discount','1300')");
 const env={DB:D,TURNSTILE_SECRET:'test',RESEND_API_KEY:'test',RECOVERY_FROM:'sender@example.com'};
 const origin='https://mehrabessentials.com',path='/checkout/reminders';
@@ -103,3 +103,23 @@ assert.equal((await manual()).status,409);assert.equal(sends,2);
 const updated=await (await recoveryAdmin(new Request(origin+'/admin/reminders'),env)).json();
 assert.equal(updated.rows.find(r=>r.id===hexId).detail,'Accepted by Resend · email-123');
 console.log('Returning shopper, redacted provider error, retry lock, acceptance and duplicate prevention passed');
+
+import {sendOrders} from '../cloudflare/order-mail.mjs';
+const welcomes=[];
+globalThis.fetch=async(url,init)=>{
+ if(url.startsWith('https://challenges.cloudflare.com/'))return Response.json({success:true,hostname:'mehrabessentials.com',action:'signup'});
+ const message=JSON.parse(init.body);if(message.subject.includes('Welcome'))welcomes.push(message);
+ return Response.json({id:'welcome-test'});
+};
+cookie='';
+for(const email of ['New@example.com','new@example.com'])assert.equal((await call(signup,{...join,email})).status,200);
+await Promise.all([sendOrders(env),sendOrders(env)]);
+assert.equal(welcomes.length,1);
+assert.deepEqual(welcomes[0].to,['new@example.com']);
+assert.match(welcomes[0].subject,/Welcome/);
+const stopPath=welcomes[0].text.match(/\/checkout\/unsubscribe\/[a-f0-9]{48}/)[0];
+assert.match(await (await call(stopPath)).text(),/Unsubscribe from/);
+await call(stopPath,{});
+assert.equal(db.prepare("SELECT count(*) n FROM email_signups WHERE email='new@example.com'").get().n,0);
+assert.equal(db.prepare("SELECT state FROM order_mail WHERE kind='Welcome' AND state='Stopped'").get().state,'Stopped');
+console.log('Welcome, duplicate suppression, signup removal and unsubscribe passed');

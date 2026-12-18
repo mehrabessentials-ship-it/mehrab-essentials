@@ -37,8 +37,15 @@ async function signup(req,e,b){
  const rate=await db.prepare('INSERT INTO cloud_login_attempts(client,window,attempts) VALUES(?,?,1) ON CONFLICT(client) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN attempts+1 ELSE 1 END,window=excluded.window RETURNING attempts').bind(client,Math.floor(Date.now()/900000)).first();
  if(rate.attempts>6)return bad();
  const browser=token(),recipient=await digest(email);
- await db.prepare('INSERT INTO email_signups(browser,recipient,email,journey) SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM reminder_stop WHERE recipient=?)')
-  .bind(await digest(browser),recipient,email,crypto.randomUUID(),recipient).run();
+ const browserId=await digest(browser);
+ await db.batch([
+  db.prepare('INSERT INTO email_signups(browser,recipient,email,journey) SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM reminder_stop WHERE recipient=?)')
+   .bind(browserId,recipient,email,crypto.randomUUID(),recipient),
+  // One welcome per normalized address, even across concurrent signup sessions.
+  db.prepare(`INSERT INTO order_mail(order_id,kind,state,recipient,number,total,tracking)
+   SELECT 'welcome:'||recipient,'Welcome','Queued',email,?,0,'' FROM email_signups WHERE browser=?
+   ON CONFLICT(order_id,kind) DO NOTHING`).bind(token(),browserId)
+ ]);
  return json({ok:true},200,setBrowser(browser));
 }
 export async function recovery(req,e,path,catalog){
@@ -48,7 +55,8 @@ export async function recovery(req,e,path,catalog){
  if(path.startsWith('/checkout/unsubscribe/')){
   const secret=path.split('/').pop();
   if(!/^[a-f0-9]{48}$/.test(secret)||!['GET','POST'].includes(req.method))return bad();
-  const row=await db.prepare('SELECT recipient FROM reminders WHERE secret=?').bind(secret).first();
+  const row=await db.prepare(`SELECT recipient FROM reminders WHERE secret=?
+    UNION ALL SELECT substr(order_id,9) AS recipient FROM order_mail WHERE kind='Welcome' AND number=? LIMIT 1`).bind(secret,secret).first();
   const post=req.method==='POST';
   if(row&&post)await db.batch([
    db.prepare('INSERT OR IGNORE INTO reminder_stop VALUES(?)').bind(row.recipient),
