@@ -7,8 +7,8 @@
   <link rel="stylesheet" href="/admin.css">
   <link rel="stylesheet" href="/cloud-admin.css">
   <link rel="stylesheet" href="/popups.css">
-  <script defer src="/reports.js"></script>
-  <script type="module" src="/cloud-admin.js?v=bill1"></script>
+  <script defer src="/reports.js?v=fabric1"></script>
+  <script type="module" src="/cloud-admin.js?v=fabric1"></script>
 <link rel="stylesheet" href="/order-editor.css">
 <link rel="stylesheet" href="/traffic.css?v=geo1">
 <link rel="stylesheet" href="/receipt.css?v=1">
@@ -66,7 +66,7 @@
         <h3 id="stock-form-title">Adjust stock</h3>
         <input type="hidden" name="pool">
         <input type="hidden" name="before">
-        <label>New quantity <input name="quantity" type="number" step="1" min="0" max="100000" required></label>
+        <label>New quantity (suits, 0.125 = ½ m) <input name="quantity" type="number" step="0.125" min="0" max="100000" required></label>
         <label>Reason <input name="reason" maxlength="250" required></label>
         <button>Save stock</button>
       </form>
@@ -87,6 +87,7 @@
     <section data-panel="orders" aria-labelledby="orders-title">
       <div class="cloud-admin-actions">
         <h2 id="orders-title">Storefront orders</h2>
+        <button type="button" id="fabric-sale">+ New fabric order</button>
         <label>Search orders <input id="order-search" type="search" placeholder="Order number, customer or phone"></label>
       </div>
       <div class="cloud-table-scroll">
@@ -121,7 +122,7 @@
         </section>
         <label>Status <select name="status"><option>New</option><option>Pending</option><option>In Progress</option><option>Confirmed</option><option>Packed</option><option>Dispatched</option><option>Delivered</option><option>Cancelled</option></select></label>
         <label>Payment <select name="payment"><option>Pending</option><option>Paid</option><option>Refunded</option></select></label>
-        <label>Amount paid (PKR) <input name="paid" type="number" min="0" max="1000000" required></label>
+        <label>Amount paid (PKR) <input name="paid" type="number" step="0.01" min="0" max="1000000" required></label>
         <label>Delivery fee (PKR) <input name="delivery_fee" type="number" min="0" max="1000000" required></label>
         <label>Tentative delivery date <input name="tentative_delivery_date" type="date"></label>
         <label>Courier <input name="courier" maxlength="100"></label>

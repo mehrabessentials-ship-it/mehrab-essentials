@@ -138,7 +138,7 @@ export async function orderAdmin(request, db, path) {
         (order.delivery_time && !order.tentative_delivery_date))) throw new InputError("Set a delivery date before adding a time.");
     if (typeof order.id !== "string" || !Number.isInteger(order.revision) ||
         !statuses.includes(order.status) || !payments.includes(order.payment) ||
-        !validAmount(order.delivery_fee) || !validAmount(order.paid) ||
+        !validAmount(order.delivery_fee) || !(Number.isFinite(order.paid)&&order.paid>=0&&order.paid<=1000000&&Math.round(order.paid*100)/100===order.paid) ||
         typeof order.courier !== "string" || order.courier.length > 100 ||
         typeof order.tracking_number !== "string" || order.tracking_number.length > 100 ||
         typeof order.tentative_delivery_date !== "string" ||

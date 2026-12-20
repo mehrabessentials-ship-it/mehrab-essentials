@@ -120,8 +120,8 @@ export async function admin(request, env, path) {
   if (path === "/admin/stock" && request.method === "POST") {
     const { pool, quantity, before, reason } = await readJson(request);
     if (typeof pool !== "string" || !pool.trim() || pool.length > 100 ||
-        !Number.isInteger(quantity) || quantity < 0 || quantity > 100000 ||
-        !Number.isInteger(before) || before < 0 ||
+        typeof quantity!=="number" || !Number.isInteger(quantity*8) || quantity < 0 || quantity > 100000 ||
+        !Number.isInteger(before*8) || typeof before!=="number" || before < 0 ||
         typeof reason !== "string" || !reason.trim() || reason.length > 250) {
       throw new InputError("Provide the pool, previous quantity, new quantity and reason.");
     }

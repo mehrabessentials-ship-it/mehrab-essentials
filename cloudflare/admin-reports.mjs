@@ -92,8 +92,9 @@ export async function reportingAdmin(request, db, path) {
         const original = line.original_price ?? line.price;
         sales.push({
           source: line.source_row ? "Mehrab Control Center" : "Cloudflare storefront", date, order: order.id, customer: order.customer,
-          suit: line.name || line.slug, sku: line.slug, variant: line.source_row ? line.name.split(" · ").at(-1) : line.size,
-          status: order.status, payment: order.payment, units: line.qty,
+          suit: line.name || line.slug, sku: line.slug, variant: line.source_row ? line.name.split(" · ").at(-1) : line.meters ? line.meters+' m' : line.size,
+          status: order.status, payment: order.payment, units: line.meters ? line.meters/4 : line.qty,
+          meters:line.meters??(/unstitched/i.test(line.name||line.slug)?4*line.qty:0),
           sales: original * line.qty, discount: (original - line.price) * line.qty,
           delivery: index === 0 ? order.delivery_fee : 0, received: index === 0 ? order.paid : 0,
         });

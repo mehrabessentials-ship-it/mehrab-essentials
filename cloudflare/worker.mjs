@@ -27,7 +27,7 @@ async function publicCatalog(db) {
   const quantities = new Map();
   for (const row of stock.results) {
     if (!quantities.has(row.slug)) quantities.set(row.slug, new Map());
-    quantities.get(row.slug).set(row.size, row.quantity);
+    quantities.get(row.slug).set(row.size, Math.floor(row.quantity));
   }
 
   const config = Object.fromEntries(settings.results.map(row=>[row.key,row.value]));

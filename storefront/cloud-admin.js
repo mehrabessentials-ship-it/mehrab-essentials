@@ -1,5 +1,5 @@
 import {setupReviews} from "./reviews-admin.js";
-import {editDetails, itemChanges} from "./order-editor.js";
+import {editDetails, itemChanges} from "./order-editor.js?v=fabric1";
 import {setupSeo} from "./seo-admin.js?v=growth1";
 import {setupPopups} from "./popups.js";
 import {setupCheck} from "./verify.js";
@@ -28,12 +28,24 @@ function money(value) {
   return `PKR ${Number(value).toLocaleString("en-PK")}`;
 }
 
-import {openReceipt} from "./receipt.js?v=1";
+import {openReceipt} from "./receipt.js?v=2";
 find("print-order").onclick=()=>{if(selectedOrder)openReceipt(selectedOrder)};
 
+find('fabric-sale').onclick=()=>{
+  const p=choices.find(x=>x.fabric);
+  if(!p)return notice('No available unstitched products.');
+  chooseOrder({create:true,id:'',revision:0,order_number:'',customer:'',phone:'',email:'',city:'',address:'',
+    status:'New',payment:'Pending',paid:0,delivery_fee:0,delivery_time:'',tracking_number:'',courier:'',tentative_delivery_date:'',
+    lines:JSON.stringify([{slug:p.slug,name:p.name,qty:1,meters:4,suit_price:p.price,discount_rate:p.rate}])});
+  find('new-number').click();
+  orderForm.elements.customer.focus();
+};
 function chooseOrder(order) {
+  for(const id of ['delete-order','print-order','edit-log'])find(id).hidden=!!order.create;
+  orderForm.elements.status.disabled=!!order.create;
+  orderForm.elements.order_number.readOnly=!!order.create;
   selectedOrder = order;
-  find("order-form-title").textContent = `Edit ${order.order_number}`;
+  find("order-form-title").textContent = order.create?"New fabric order":`Edit ${order.order_number}`;
   find("order-customer").textContent = [order.customer, order.phone, order.email, order.address, order.city]
     .filter(Boolean).join(" · ");
   let mail=find("order-email-status");
@@ -46,7 +58,7 @@ function chooseOrder(order) {
   const lines = JSON.parse(order.lines);
   find("order-items").replaceChildren(...lines.map(line => {
     const item = document.createElement("li");
-    item.textContent = `${line.name || line.slug} · ${line.size || (line.source_row ? "Control Center row " + line.source_row : "One size")} · × ${line.qty}`;
+    item.textContent = `${line.name || line.slug} · ${line.size || (line.source_row ? "Control Center row " + line.source_row : "One size")} · ${line.meters?line.meters+' m' + (line.note?' · '+line.note:''):'× '+line.qty}`;
     return item;
   }));
   for (const field of orderForm.elements) {
@@ -93,7 +105,7 @@ Reply *YES* to confirm or *NO* if this wasn’t you. 🤍`;
     link.href = `https://wa.me/${phone}?text=${encodeURIComponent(message.trim())}`;
   }
   orderForm.hidden = false;
-  editDetails(order,choices,api);
+  editDetails(order,order.create?choices.filter(x=>x.fabric):choices,api);
 }
 
 
@@ -300,7 +312,7 @@ function renderStock(inventory) {
     edit.textContent = "Adjust";
     edit.setAttribute("aria-label", `Adjust stock for ${pool.name}`);
     edit.addEventListener("click", () => chooseStock(pool));
-    addRow(stock, [pool.name, pool.quantity, edit]);
+    addRow(stock, [pool.name, pool.quantity+" suits · "+(pool.quantity*4)+" m", edit]);
   }
   if (!inventory.pools.length) addRow(stock, ["No stock pools yet", "", ""]);
 }
@@ -367,8 +379,9 @@ orderForm.addEventListener("submit", event => {
   event.preventDefault();
   withFeedback(orderForm.querySelector('button[type="submit"]'), async () => {
     const fields = Object.fromEntries(new FormData(orderForm));
-    await api("/admin/orders", { ...fields, ...itemChanges(), id: selectedOrder.id, revision: selectedOrder.revision,
+    const result=await api("/admin/orders", { ...fields, ...(selectedOrder.create?{create:true,status:"New"}:{}), ...itemChanges(), id: selectedOrder.id, revision: selectedOrder.revision,
       paid: Number(fields.paid), delivery_fee: Number(fields.delivery_fee) });
+    if(result.id)selectedOrder={id:result.id};
     await refresh();
     notice("Order saved.");
   });

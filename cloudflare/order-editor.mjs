@@ -12,6 +12,7 @@ export async function choices(db) {
     FROM products p LEFT JOIN product_details d USING(slug)
     LEFT JOIN product_discounts pd USING(slug) WHERE p.available=1 ORDER BY p.name`).all();
   return results.map(({collections,sizes,rate,...p})=>({...p,rate:Number(rate),
+    fabric:/unstitched/i.test(p.name)||JSON.parse(collections||'[]').includes('unstitched'),
     sizes:/unstitched/i.test(p.name) || JSON.parse(collections||'[]').includes('unstitched') ? [] : JSON.parse(sizes)}));
 }
 
@@ -20,7 +21,10 @@ const locked = ['Dispatched','Delivered','Cancelled'];
 const statusFields = ['status','payment','paid','delivery_fee','courier','tracking_number','tentative_delivery_date','delivery_time'];
 export async function saveOrder(db, input) {
   const stale = ()=>json({error:'Order changed. Refresh before editing.'},409);
-  const before = await db.prepare(`SELECT id,${displayNumber} AS order_number, customer,phone,address,city,email,
+  const creating=input.create===true;
+  if(creating && (!/^MEH-[A-F0-9]{12}$/.test(input.order_number)||typeof input.order_number!=='string'||input.status!=='New'||typeof input.customer!=='string'||!input.customer.trim()||!input.items?.length||input.items.length>30))
+    throw new InputError('Generate a number, enter a customer and save as New.');
+  const before = creating ? {id:input.order_number,order_number:input.order_number,customer:'',phone:'',address:'',city:'',email:'',status:'New',lines:'[]'} : await db.prepare(`SELECT id,${displayNumber} AS order_number, customer,phone,address,city,email,
     status,payment,paid,delivery_fee,courier,tracking_number,tentative_delivery_date,subtotal,lines,
     coalesce((SELECT json_extract(changes,'$.after.delivery_time') FROM order_changes
       WHERE order_id=orders.id ORDER BY id DESC LIMIT 1),'') AS delivery_time
@@ -45,26 +49,53 @@ export async function saveOrder(db, input) {
   }
   const items=input.items;
   const lines=JSON.parse(before.lines);
+  if(creating&&!Array.isArray(items))throw new InputError('Choose fabric.');
   if(items!==undefined){
-    if(!Array.isArray(items)||!items.length||items.length!==lines.length||items.length>30||
+    if(!Array.isArray(items)||!items.length||(!creating&&items.length!==lines.length)||items.length>30||
       lines.some(l=>l.source_row!=null)) throw new InputError('Historical items cannot be repriced.');
     const products=new Map((await choices(db)).map(p=>[p.slug,p]));
     const updated=items.map((item,i)=>{
-      const old=lines[i], p=products.get(item?.slug);
+      const old=lines[i]||{}, p=products.get(item?.slug);
       if(!p||!(p.sizes.length?p.sizes:['']).includes(item.size)||!Number.isInteger(item.qty)||item.qty<1||item.qty>20||
          !Number.isInteger(item.rate)||item.rate<0||item.rate>10000) throw new InputError('Check product, size, quantity and discount.');
-      const price=old.slug===p.slug ? old.original_price??old.price : p.price;
+      const price=old.slug===p.slug ? old.suit_price??old.original_price??old.price : p.price;
+      if(creating && (!p.fabric || item.rate!==p.rate)) throw new InputError('Refresh to use the active fabric discount.');
+      if(item.meters!=null){
+        const m=item.meters;
+        if(!p.fabric||typeof m!=='number'||!Number.isInteger(m*2)||m<0.5||m>80||item.qty!==1)
+          throw new InputError('Choose 0.5 to 80 metres in half-metre steps.');
+        if(price!==item.base) throw new InputError('Price changed. Refresh.');
+        const list=Math.round(price*m*25)/100;
+        const final=item.override??Math.round(price*m*25*(10000-item.rate)/10000)/100;
+        if(!Number.isFinite(final)||final<0||final>list||Math.abs(final*100-Math.round(final*100))>0.000001)
+          throw new InputError('Enter a final amount from zero to the list price, with up to two decimals.');
+        if(item.note!=null&&(typeof item.note!=='string'||item.note.length>120)) throw new InputError('Check fabric note.');
+        return {slug:p.slug,name:p.name,size:'',qty:1,note:item.note||'',meters:m,suit_price:price,original_price:list,discount_rate:item.rate,override:item.override??null,price:final};
+      }
       if(price!==item.base) throw new InputError('Price changed. Refresh and check the order.');
       return {slug:p.slug,name:p.name,size:item.size,qty:item.qty,original_price:price,discount_rate:item.rate,price:discount(price,item.rate)};
     });
     after.lines=JSON.stringify(updated);
-    after.subtotal=updated.reduce((s,l)=>s+l.price*l.qty,0);
+    after.subtotal=updated.reduce((s,l)=>s+Math.round(l.price*100)*l.qty,0)/100;
+    if(updated.some(l=>l.meters)&&!(await db.prepare("SELECT 1 FROM sqlite_master WHERE name='reserve_order_stock' AND sql LIKE '%$.meters%'").first())) throw new InputError('Apply fabric.sql first.');
     if(input.expected!==after.subtotal+after.delivery_fee) throw new InputError('Review the updated total.');
   }
   if(locked.includes(before.status) && (Object.keys(contacts).some(k=>after[k]!==before[k])||
       after.delivery_fee!==before.delivery_fee||items!==undefined))
     throw new InputError('Only number and fulfillment updates are allowed on closed or dispatched orders.');
   if(after.lines!==before.lines && after.status==='Cancelled') throw new InputError('Cancel separately from item changes.');
+  if(creating){
+    const id=after.id;
+    try{
+      await db.prepare(`INSERT INTO orders(id,request_id,created,customer,phone,address,city,email,lines,subtotal,initial_fee,delivery_fee,paid,payment,tracking_token)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).bind(id,'manual:'+id,new Date().toISOString(),after.customer,after.phone,after.address,after.city,after.email,after.lines,after.subtotal,after.delivery_fee,after.delivery_fee,after.paid,after.payment,crypto.randomUUID().replaceAll('-','')).run();
+      return json({saved:true,id});
+    }catch(e){
+      if(/number_taken|orders.id|orders.request_id/.test(String(e)))return json({error:'Number already saved. Refresh orders.'},409);
+      if(/mehrab_insufficient_stock|missing_stock_mapping/.test(String(e)))return json({error:'Insufficient fabric or missing stock mapping.'},409);
+      throw e;
+    }
+  }
   const guard=[input.id,input.revision];
   const batch=[];
   if(after.order_number!==before.order_number) batch.push(db.prepare(

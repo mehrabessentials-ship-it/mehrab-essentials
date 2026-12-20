@@ -4,10 +4,10 @@ const form = control('form');
 const canvas = el('chart');
 const ctx = canvas.getContext('2d');
 const palette = ['#22584d','#4b769c','#ad674f','#678442','#82679a','#997739','#536569'];
-const locale = new Intl.NumberFormat('en-PK', {maximumFractionDigits: 2});
+const locale = new Intl.NumberFormat('en-PK', {maximumFractionDigits: 3});
 const salesGroups = {month:'Month', date:'Day', customer:'Customer', suit:'Suit / Color', sku:'Product SKU', variant:'Variant / Size', status:'Order status', payment:'Payment status', source:'Order source'};
 const expenseGroups = {month:'Month', date:'Day', vendor:'Expense / Vendor', category:'Category', type:'Expense type'};
-const salesMetrics = {units:'Quantity sold', orders:'Unique orders', sales:'Item sales before discounts', total:'Order value after discounts + delivery', delivery:'Delivery charged', discount:'Discounts', received:'Amount received'};
+const salesMetrics = {units:'Suit equivalents', meters:'Unstitched fabric (m)', orders:'Unique orders', sales:'Item sales before discounts', total:'Order value after discounts + delivery', delivery:'Delivery charged', discount:'Discounts', received:'Amount received'};
 const expenseMetrics = {amount:'Expense amount', count:'Expense entries'};
 let dataset;
 let reportRows = [];
@@ -62,7 +62,7 @@ function collect(sales, group, metric) {
     if (metric === 'orders') entry.orders.add(normalized(row.order));
     else if (metric === 'count') entry.value += 1;
     else if (metric === 'total') entry.value += row.sales - row.discount + row.delivery;
-    else entry.value += row[metric];
+    else entry.value += row[metric]??0;
   }
   const dated = group === 'month' || group === 'date';
   const rows = [...groups.values()].map(x => ({name:x.name, value:metric === 'orders' ? x.orders.size : x.value}));
@@ -161,7 +161,7 @@ function render() {
   const kind = control('chart').value;
   const groupLabel = (sales ? salesGroups : expenseGroups)[group];
   const metricLabel = (sales ? salesMetrics : expenseMetrics)[metric];
-  const format = value => ['units','orders','count'].includes(metric) ? locale.format(value) : 'Rs ' + locale.format(value);
+  const format = value => ['units','meters','orders','count'].includes(metric) ? locale.format(value) : 'Rs ' + locale.format(value);
   const title = metricLabel + ' by ' + groupLabel.toLowerCase();
   control('title').textContent = title;
   const invalid = control('from').value && control('to').value && control('from').value > control('to').value;

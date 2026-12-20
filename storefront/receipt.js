@@ -38,20 +38,22 @@ export function openReceipt(order) {
     if (detail) bill.append(el('div',detail));
   }
   bill.append(row('Status',order.status),el('hr'));
-  let count=0, gross=0, net=0;
+  let meters=0,count=0, gross=0, net=0;
   for(const item of JSON.parse(order.lines)){
     const group=el('div',null,'bill-item');
     const size=item.size && item.size!=='-' ? ' · '+item.size : '';
     group.append(el('strong',(item.name||item.slug)+size),
-      row(item.qty+' × '+money(item.price),money(item.qty*item.price)));
-    count+=Number(item.qty);
+      row(item.meters?item.meters+' m @ '+money(item.suit_price/4)+'/m list':item.qty+' × '+money(item.price),money(item.qty*item.price)));
+    if(item.meters)meters+=item.meters;else count+=Number(item.qty);
     gross+=(item.original_price??item.price)*item.qty;
     net+=item.price*item.qty;
     bill.append(group);
   }
   const summary=el('div',null,'bill-summary');
-  summary.append(el('hr'),row('Pieces',count));
-  if(gross>net && net===order.subtotal){
+  summary.append(el('hr'));
+  if(count)summary.append(row('Pieces',count));
+  if(meters)summary.append(row('Fabric',meters+' m'));
+  if(gross>net && Math.abs(net-order.subtotal)<0.001){
     summary.append(row('List price',money(gross)),row('Discount','−'+money(gross-net)));
   }
   const total=order.subtotal+order.delivery_fee;

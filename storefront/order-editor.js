@@ -12,7 +12,7 @@ function control(parent,title,tag,props={}){
   return field;
 }
 function describe(key,value){
-  if(key==='lines') return JSON.parse(value).map(l=>[l.name||l.slug,l.size,'×'+l.qty,money(l.price)].join(' ')).join(', ');
+  if(key==='lines') return JSON.parse(value).map(l=>[l.name||l.slug,l.size,l.meters?l.meters+' m':'×'+l.qty,money(l.price)].join(' ')).join(', ');
   return value===''?'—':String(value);
 }
 let read=()=>({}), generation=0;
@@ -38,6 +38,13 @@ export function editDetails(order,products,api){
     const size=control(box,'Size','select');
     const qty=control(box,'Quantity','input',{type:'number',min:1,max:20,required:true,value:line.qty});
     const rate=control(box,'Discount %','input',{type:'number',step:'0.01',min:0,max:100,required:true});
+    const unit=control(box,'Sell by','select');
+    unit.add(new Option('Suit','suit'));
+    unit.add(new Option('Metre','meter'));
+    const length=control(box,'Metres','input',{type:'number',step:'0.5',min:0.5,max:80,value:line.meters||4*line.qty,required:true});
+    const override=control(box,'Final line price (optional)','input',{type:'number',step:'0.01',min:0,placeholder:'Automatic'});
+    const note=control(box,'Internal note','input',{maxLength:120,value:line.note||'',placeholder:'Father & son'});
+    function toggle(field,on){field.disabled=!on;field.parentNode.hidden=!on;field.parentNode.style.display=on?'':'none'}
     const amount=node('strong');
     box.append(amount);
     for(const p of products) product.add(new Option(p.name,p.slug));
@@ -47,7 +54,11 @@ export function editDetails(order,products,api){
     function select(){
       const same=product.value===line.slug;
       const p=products.find(x=>x.slug===product.value);
-      base=same?line.original_price??line.price:p.price;
+      toggle(unit,!!p?.fabric);
+      unit.value=p?.fabric&&(same?line.meters:order.create)?'meter':'suit';
+      override.value=same?line.override??'':'';
+      rate.readOnly=!!order.create;
+      base=same?line.suit_price??line.original_price??line.price:p.price;
       rate.value=(same?line.discount_rate??0:p.rate)/100;
       const sizes=p?.sizes.length?p.sizes:[same?line.size||'':''];
       size.replaceChildren(...sizes.map(v=>new Option(v||'One size',v)));
@@ -57,6 +68,19 @@ export function editDetails(order,products,api){
     product.onchange=()=>{select();update()};
     return ()=>{
       const item={slug:product.value,size:size.value,qty:Number(qty.value),rate:Math.round(Number(rate.value)*100),base};
+      const metered=unit.value==='meter';
+      toggle(qty,!metered);toggle(length,metered);toggle(override,metered);toggle(note,metered);
+      if(metered){
+        item.qty=1;
+        item.meters=Number(length.value);
+        item.note=note.value;
+        item.override=override.value===''?null:Number(override.value);
+        const list=Math.round(base*item.meters*25)/100;
+        override.max=list;
+        const total=item.override??Math.round(base*item.meters*25*(10000-item.rate)/10000)/100;
+        amount.textContent=money(base/4)+'/m · List '+money(list)+' · Discount '+money(list-total)+' · Final '+money(total);
+        return {item,total};
+      }
       const total=Math.floor((base*(10000-item.rate)+5000)/10000)*item.qty;
       amount.textContent=money(total);
       return {item,total};
@@ -65,8 +89,8 @@ export function editDetails(order,products,api){
   const start=JSON.stringify(rows.map(fn=>fn().item));
   function update(){
     const data=rows.map(fn=>fn()), items=data.map(d=>d.item);
-    const changed=JSON.stringify(items)!==start;
-    const sub=changed?data.reduce((n,d)=>n+d.total,0):order.subtotal;
+    const changed=order.create||JSON.stringify(items)!==start;
+    const sub=changed?data.reduce((n,d)=>n+Math.round(d.total*100),0)/100:order.subtotal;
     const expected=sub+Number(fee.value);
     get('edit-total').textContent='Subtotal '+money(sub)+' · Total '+money(expected);
     return changed?{items,expected}:{};
