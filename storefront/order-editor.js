@@ -28,11 +28,17 @@ export function editDetails(order,products,api){
   container.replaceChildren();
   get('order-items').hidden=!fixed;
   if(fixed) container.append(node('small',closed?'Dispatched or closed order. Customer details, items and delivery fee are locked.':'Imported sale. Original items and prices are preserved.'));
-  const rows=fixed?[]:lines.map((line,index)=>{
+  const fabrics=products.filter(p=>p.fabric);
+  const add=node('button','+ Add another fabric');
+  add.type='button';
+  const rows=[];
+  function appendLine(line,index){
+    const fresh=index===-1;
+    const options=fresh?fabrics:products;
     const box=node('fieldset');
     box.className='edit-grid';
     box.append(node('legend','Item '+(index+1)));
-    container.append(box);
+    container.insertBefore(box,add.parentNode?add:null);
     const product=control(box,'Product / colour / collar','select');
     product.parentNode.className='wide';
     const size=control(box,'Size','select');
@@ -47,7 +53,7 @@ export function editDetails(order,products,api){
     function toggle(field,on){field.disabled=!on;field.parentNode.hidden=!on;field.parentNode.style.display=on?'':'none'}
     const amount=node('strong');
     box.append(amount);
-    for(const p of products) product.add(new Option(p.name,p.slug));
+    for(const p of options) product.add(new Option(p.name+(p.fabric?' · '+(p.free_m==null?'Stock not linked':p.free_m+' m free') : ''),p.slug));
     if(!products.some(p=>p.slug===line.slug)) product.add(new Option((line.name||line.slug)+' (inactive)',line.slug));
     product.value=line.slug;
     let base;
@@ -55,7 +61,7 @@ export function editDetails(order,products,api){
       const same=product.value===line.slug;
       const p=products.find(x=>x.slug===product.value);
       toggle(unit,!!p?.fabric);
-      unit.value=p?.fabric&&(same?line.meters:order.create)?'meter':'suit';
+      unit.value=p?.fabric&&(same?line.meters:order.create||fresh)?'meter':'suit';
       override.value=same?line.override??'':'';
       rate.readOnly=!!order.create;
       base=same?line.suit_price??line.original_price??line.price:p.price;
@@ -66,8 +72,16 @@ export function editDetails(order,products,api){
     }
     select();
     product.onchange=()=>{select();update()};
-    return ()=>{
-      const item={slug:product.value,size:size.value,qty:Number(qty.value),rate:Math.round(Number(rate.value)*100),base};
+    const remove=node('button','Remove fabric');
+    remove.type='button';
+    box.append(remove);
+    remove.onclick=()=>{
+      rows.splice(rows.indexOf(readRow),1);
+      box.remove();
+      form.dispatchEvent(new Event('input'));
+    };
+    function readRow(){
+      const item={originalIndex:index,slug:product.value,size:size.value,qty:Number(qty.value),rate:Math.round(Number(rate.value)*100),base};
       const metered=unit.value==='meter';
       toggle(qty,!metered);toggle(length,metered);toggle(override,metered);toggle(note,metered);
       if(metered){
@@ -84,11 +98,29 @@ export function editDetails(order,products,api){
       const total=Math.floor((base*(10000-item.rate)+5000)/10000)*item.qty;
       amount.textContent=money(total);
       return {item,total};
+    }
+    Object.assign(readRow,{box,remove,product});
+    rows.push(readRow);
+  }
+  if(!fixed){
+    lines.forEach(appendLine);
+    if(fabrics.length)container.append(add);
+    add.onclick=()=>{
+      if(rows.length>=30)return;
+      const p=fabrics.find(p=>p.free_m>=4&&!rows.some(r=>r.product.value===p.slug))||fabrics[0];
+      appendLine({slug:p.slug,qty:1,meters:4,suit_price:p.price,discount_rate:p.rate},-1);
+      form.dispatchEvent(new Event('input'));
+      rows.at(-1).product.focus();
     };
-  });
+  }
   const start=JSON.stringify(rows.map(fn=>fn().item));
   function update(){
     const data=rows.map(fn=>fn()), items=data.map(d=>d.item);
+    add.disabled=rows.length>=30;
+    rows.forEach(({box,remove},i)=>{
+      box.querySelector('legend').textContent='Item '+(i+1);
+      remove.hidden=rows.length===1||!fabrics.some(p=>p.slug===items[i].slug);
+    });
     const changed=order.create||JSON.stringify(items)!==start;
     const sub=changed?data.reduce((n,d)=>n+Math.round(d.total*100),0)/100:order.subtotal;
     const expected=sub+Number(fee.value);

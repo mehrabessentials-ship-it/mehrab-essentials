@@ -7,6 +7,8 @@ export const displayNumber = 'COALESCE((SELECT number FROM order_numbers WHERE o
 
 export async function choices(db) {
   const {results} = await db.prepare(`SELECT p.slug,p.name,p.price,p.sizes,
+    (SELECT sp.quantity*4 FROM stock s JOIN stock_pools sp ON sp.name=s.pool
+      WHERE s.slug=p.slug AND s.size='-') AS free_m,
     json_extract(d.data,'$.collectionSlugs') AS collections,
     COALESCE(pd.rate,(SELECT value FROM config WHERE key='store_discount'),0) AS rate
     FROM products p LEFT JOIN product_details d USING(slug)
@@ -51,11 +53,16 @@ export async function saveOrder(db, input) {
   const lines=JSON.parse(before.lines);
   if(creating&&!Array.isArray(items))throw new InputError('Choose fabric.');
   if(items!==undefined){
-    if(!Array.isArray(items)||!items.length||(!creating&&items.length!==lines.length)||items.length>30||
+    if(!Array.isArray(items)||!items.length||items.length>30||
       lines.some(l=>l.source_row!=null)) throw new InputError('Historical items cannot be repriced.');
     const products=new Map((await choices(db)).map(p=>[p.slug,p]));
+    const used=new Set();
     const updated=items.map((item,i)=>{
-      const old=lines[i]||{}, p=products.get(item?.slug);
+      const idx=creating?-1:item?.originalIndex??i;
+      if(!Number.isInteger(idx)||idx< -1||idx>=lines.length||(idx>=0&&used.has(idx))) throw new InputError('Refresh the order items.');
+      used.add(idx);
+      const old=lines[idx]||{}, p=products.get(item?.slug);
+      if(idx===-1&&!p?.fabric) throw new InputError('Choose an unstitched fabric.');
       if(!p||!(p.sizes.length?p.sizes:['']).includes(item.size)||!Number.isInteger(item.qty)||item.qty<1||item.qty>20||
          !Number.isInteger(item.rate)||item.rate<0||item.rate>10000) throw new InputError('Check product, size, quantity and discount.');
       const price=old.slug===p.slug ? old.suit_price??old.original_price??old.price : p.price;
@@ -75,6 +82,8 @@ export async function saveOrder(db, input) {
       if(price!==item.base) throw new InputError('Price changed. Refresh and check the order.');
       return {slug:p.slug,name:p.name,size:item.size,qty:item.qty,original_price:price,discount_rate:item.rate,price:discount(price,item.rate)};
     });
+    if(lines.some((l,i)=>!used.has(i)&&!products.get(l.slug)?.fabric))
+      throw new InputError('Only fabric can be removed.');
     after.lines=JSON.stringify(updated);
     after.subtotal=updated.reduce((s,l)=>s+Math.round(l.price*100)*l.qty,0)/100;
     if(updated.some(l=>l.meters)&&!(await db.prepare("SELECT 1 FROM sqlite_master WHERE name='reserve_order_stock' AND sql LIKE '%$.meters%'").first())) throw new InputError('Apply fabric.sql first.');

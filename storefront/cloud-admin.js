@@ -1,5 +1,5 @@
 import {setupReviews} from "./reviews-admin.js";
-import {editDetails, itemChanges} from "./order-editor.js?v=fabric1";
+import {editDetails, itemChanges} from "./order-editor.js?v=multi1";
 import {setupSeo} from "./seo-admin.js?v=growth1";
 import {setupPopups} from "./popups.js";
 import {setupCheck} from "./verify.js";
