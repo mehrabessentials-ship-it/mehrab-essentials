@@ -28,7 +28,7 @@ function money(value) {
   return `PKR ${Number(value).toLocaleString("en-PK")}`;
 }
 
-import {openReceipt} from "./receipt.js?v=2";
+import {openReceipt} from "./receipt.js?v=3";
 find("print-order").onclick=()=>{if(selectedOrder)openReceipt(selectedOrder)};
 
 find('fabric-sale').onclick=()=>{
