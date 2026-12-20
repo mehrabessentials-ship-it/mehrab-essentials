@@ -28,6 +28,9 @@ function money(value) {
   return `PKR ${Number(value).toLocaleString("en-PK")}`;
 }
 
+import {openReceipt} from "./receipt.js?v=1";
+find("print-order").onclick=()=>{if(selectedOrder)openReceipt(selectedOrder)};
+
 function chooseOrder(order) {
   selectedOrder = order;
   find("order-form-title").textContent = `Edit ${order.order_number}`;
@@ -268,7 +271,15 @@ function renderOrders() {
     const status = document.createElement("span");
     status.className = "cloud-status";
     status.textContent = order.status;
-    addRow(rows, [order.order_number, order.customer, status, order.payment, money(order.subtotal + order.delivery_fee), edit]);
+    const actions=document.createElement("div");
+    actions.className="bill-actions";
+    const print=document.createElement("button");
+    print.type="button";
+    print.textContent="Print bill";
+    print.setAttribute("aria-label","Print bill "+order.order_number);
+    print.onclick=()=>openReceipt(order);
+    actions.append(edit,print);
+    addRow(rows, [order.order_number, order.customer, status, order.payment, money(order.subtotal + order.delivery_fee), actions]);
   }
   if (!matches.length) addRow(rows, [query ? "No matching orders" : "No orders yet", "", "", "", "", ""]);
 

@@ -8,9 +8,10 @@
   <link rel="stylesheet" href="/cloud-admin.css">
   <link rel="stylesheet" href="/popups.css">
   <script defer src="/reports.js"></script>
-  <script type="module" src="/cloud-admin.js?v=growth1"></script>
+  <script type="module" src="/cloud-admin.js?v=bill1"></script>
 <link rel="stylesheet" href="/order-editor.css">
 <link rel="stylesheet" href="/traffic.css?v=geo1">
+<link rel="stylesheet" href="/receipt.css?v=1">
 </head>
 <body>
 <header id="login-header" class="cloud-admin-header"><a href="/">Mehrab storefront</a><h1>Store admin</h1></header>
@@ -96,6 +97,8 @@
       </div>
       <form id="order-form" hidden>
         <h3 id="order-form-title">Edit order</h3>
+        <button type="button" id="print-order">Print bill</button>
+        <small>Save changes before printing an updated bill.</small>
         <p id="order-customer"></p>
         <ul id="order-items"></ul>
         <section id="edit-details">

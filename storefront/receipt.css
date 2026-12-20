@@ -1,0 +1,27 @@
+dialog.bill-preview {
+  padding:0 12px 16px; width:min(370px,96vw); max-height:90vh; overflow:auto;
+  background:#edf0ef; color:#162b25; border:0; border-radius:10px; box-sizing:border-box;
+}
+.bill-preview::backdrop { background:#00191299 }
+.bill-controls {display:flex;align-items:center;justify-content:center;gap:8px;position:sticky;top:0;background:#edf0ef;padding:12px 0;z-index:1}
+.bill-controls :is(button,select) {width:auto;margin:0;padding:9px;font:14px Arial}
+.bill-hint {font:13px/1.4 Arial;margin:0 auto 10px;max-width:72mm}
+.bill-paper {display:block;box-sizing:border-box;margin:auto;background:white;color:black;
+  padding:1mm 0 4mm;font:10pt/1.33 Arial,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bill-paper img {display:block;margin:0 auto;width:26mm;height:auto;filter:grayscale(1) brightness(0)}
+.bill-center {display:block;text-align:center}
+.bill-paper hr {border:0;border-top:1px dashed black;margin:2mm 0}
+.bill-line {display:flex;justify-content:space-between;gap:1mm}
+.bill-line span:last-child {text-align:right;max-width:65%}
+.bill-bold {font-size:11pt;font-weight:bold;padding:1mm 0}
+.bill-item {margin-bottom:1.6mm}
+.bill-item,.bill-summary {break-inside:avoid}
+.bill-actions {display:flex;flex-wrap:wrap;gap:6px}
+@media print {
+  @page {size:auto;margin:0}
+  html:has(.bill-preview[open]),body:has(.bill-preview[open]) {margin:0!important;padding:0!important;width:auto!important;height:auto!important;overflow:visible!important;background:white!important;display:block!important}
+  body:has(.bill-preview[open]) > :not(.bill-preview),.bill-controls,.bill-hint {display:none!important}
+  dialog.bill-preview[open] {display:block!important;position:static!important;inset:auto!important;width:100%!important;height:auto!important;max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;margin:0!important;padding:0!important;background:white!important}
+  .bill-preview::backdrop {display:none!important}
+  .bill-paper {max-width:100%;margin:0 auto}
+}
