@@ -57,7 +57,14 @@ export function openReceipt(order) {
     summary.append(row('List price',money(gross)),row('Discount','−'+money(gross-net)));
   }
   const total=order.subtotal+order.delivery_fee;
-  summary.append(row('Subtotal',money(order.subtotal)),row('Delivery',money(order.delivery_fee)),
+  const free = order.delivery_fee === 0;
+  summary.append(row('Subtotal',money(order.subtotal)),row('Delivery',free?'FREE':money(order.delivery_fee)));
+  if(free){
+    const note=el('div','Delivery is on us. Thank you for being a valued Mehrab customer.','bill-center');
+    note.style.cssText='font-size:9pt;line-height:1.4;margin:2mm 0';
+    summary.append(note);
+  }
+  summary.append(
     row('Total',money(total),'bill-bold'),row('Payment',order.payment));
   if(order.payment!=='Refunded' && order.status!=='Cancelled'){
     summary.append(row('Paid',money(order.paid)));
