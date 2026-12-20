@@ -43,7 +43,7 @@ export function openReceipt(order) {
     const group=el('div',null,'bill-item');
     const size=item.size && item.size!=='-' ? ' · '+item.size : '';
     group.append(el('strong',(item.name||item.slug)+size),
-      row(item.meters?item.meters+' m @ '+money(item.suit_price/4)+'/m list':item.qty+' × '+money(item.price),money(item.qty*item.price)));
+      row(item.meters?item.meters+' m':item.qty+' × '+money(item.price),money(item.qty*item.price)));
     if(item.meters)meters+=item.meters;else count+=Number(item.qty);
     gross+=(item.original_price??item.price)*item.qty;
     net+=item.price*item.qty;
