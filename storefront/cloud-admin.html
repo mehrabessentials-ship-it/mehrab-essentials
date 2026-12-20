@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/cloud-admin.css">
   <link rel="stylesheet" href="/popups.css">
   <script defer src="/reports.js?v=fabric1"></script>
-  <script type="module" src="/cloud-admin.js?v=multi1"></script>
+  <script type="module" src="/cloud-admin.js?v=release1"></script>
 <link rel="stylesheet" href="/order-editor.css">
 <link rel="stylesheet" href="/traffic.css?v=geo1">
 <link rel="stylesheet" href="/receipt.css?v=2">
@@ -41,6 +41,7 @@
         <a href="#seo" data-view="seo">Search &amp; SEO</a>
         <a href="#popups" data-view="popups">Pop-up banners</a>
         <a href="#settings" data-view="settings">Store settings</a>
+        <a href="#releases" data-view="releases">Website management</a>
         <a href="#messaging" data-view="messaging">Messaging</a>
       </nav>
       <a class="leave" href="/">Open storefront</a>
@@ -51,6 +52,16 @@
         <h1 id="page-title">Orders</h1>
         <button id="refresh" type="button">Refresh</button>
       </div>
+    <section data-panel="releases" hidden>
+      <div style="max-width:32rem;padding:18px;border:1px solid #bbcfc7;border-radius:12px;background:white">
+        <h2>mehrabessentials.com</h2>
+        <p role="status" aria-live="polite"></p>
+        <div data-actions></div>
+        <hr>
+        <p>Only completed builds from cloudflare-d1 can go live here. Use Refresh to check again.</p>
+        <small>Changes affect all visitors. Database migrations, routes and schedules are managed separately.</small>
+      </div>
+    </section>
     <section data-panel="traffic" id="traffic" hidden>
         <div class="cloud-admin-actions"><label>Period · Pakistan time <select id="traffic-range"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option></select></label></div>
         <div id="traffic-body" aria-live="polite"></div>

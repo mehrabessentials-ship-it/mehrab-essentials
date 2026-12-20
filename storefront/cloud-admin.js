@@ -1,3 +1,4 @@
+import {setupReleases} from './releases.js?v=1';
 import {setupReviews} from "./reviews-admin.js";
 import {editDetails, itemChanges} from "./order-editor.js?v=multi1";
 import {setupSeo} from "./seo-admin.js?v=growth1";
@@ -156,6 +157,7 @@ async function loadTraffic(){
   return renderTraffic(api);
 }
 find('traffic-range').onchange=()=>loadTraffic().catch(e=>notice(e.message));
+const releases=setupReleases(api);
 function showView() {
   const links = [...document.querySelectorAll("[data-view]")];
   const active = links.find(link => link.hash === location.hash) || links[0];
@@ -167,6 +169,7 @@ function showView() {
     panel.hidden = panel.dataset.panel !== active.dataset.view;
   }
   find("page-title").textContent = active.textContent;
+  if(csrf && active.dataset.view==="releases")releases.load();
   if(csrf && active.dataset.view==="traffic")loadTraffic().catch(e=>notice(e.message));
   if (csrf && active.dataset.view==="reviews") reviews.load().catch(error=>notice(error.message));
   if (csrf && active.dataset.view==="seo") loadSeo().catch(error=>notice(error.message));
@@ -190,6 +193,7 @@ function viewOwner(signedIn) {
   if (!signedIn) {
     csrf = "";
     find("traffic-body").replaceChildren();
+    releases.clear();
     popups.clear();
     reviews.clear();
     extras.clear();
@@ -451,6 +455,7 @@ mapping.addEventListener("submit", event => {
 });
 
 find("refresh").addEventListener("click", event => withFeedback(event.currentTarget, async () => {
+  if(location.hash==='#releases')return releases.load();
   stockForm.hidden = true;
   await refresh();
   showView();
