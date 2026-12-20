@@ -7,14 +7,25 @@ dialog.bill-preview {
 .bill-controls :is(button,select) {width:auto;margin:0;padding:9px;font:14px Arial}
 .bill-hint {font:13px/1.4 Arial;margin:0 auto 10px;max-width:72mm}
 .bill-paper {display:block;box-sizing:border-box;margin:auto;background:white;color:black;
-  padding:1mm 0 4mm;font:10pt/1.33 Arial,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  padding:3mm 1.5mm 5mm;font:10pt/1.48 Arial,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .bill-paper img {display:block;margin:0 auto;width:26mm;height:auto;filter:grayscale(1) brightness(0)}
 .bill-center {display:block;text-align:center}
-.bill-paper hr {border:0;border-top:1px dashed black;margin:2mm 0}
-.bill-line {display:flex;justify-content:space-between;gap:1mm}
-.bill-line span:last-child {text-align:right;max-width:65%}
-.bill-bold {font-size:11pt;font-weight:bold;padding:1mm 0}
-.bill-item {margin-bottom:1.6mm}
+.bill-paper hr {border:0;border-top:1px dashed black;margin:3.5mm 0}
+.bill-line {display:flex;justify-content:space-between;gap:1.5mm;align-items:baseline;flex-wrap:wrap}
+.bill-line span:last-child {text-align:right;margin-left:auto;max-width:100%}
+.bill-paper > strong.bill-center {letter-spacing:.1em;margin:1mm 0 1.5mm}
+.bill-paper > strong:not(.bill-center) {display:block;font-size:11pt;margin-bottom:1mm}
+.bill-paper > .bill-line {margin-top:2mm}
+.bill-item strong {display:block;line-height:1.35}
+.bill-item .bill-line {margin-top:1.3mm}
+.bill-item .bill-line span:last-child {font-weight:bold}
+.bill-item + .bill-item {margin-top:3mm;padding-top:3mm;border-top:1px dotted black}
+.bill-summary .bill-line {padding:.65mm 0}
+.bill-summary .bill-bold {font-size:10.5pt;font-weight:bold;border-top:1px solid black;margin-top:2mm;padding:2mm 0}
+.bill-summary .bill-center + .bill-center {margin-top:1mm}
+@media screen {
+  .bill-paper {max-width:100%}
+}
 .bill-item,.bill-summary {break-inside:avoid}
 .bill-actions {display:flex;flex-wrap:wrap;gap:6px}
 @media print {
@@ -25,3 +36,4 @@ dialog.bill-preview {
   .bill-preview::backdrop {display:none!important}
   .bill-paper {max-width:100%;margin:0 auto}
 }
+
