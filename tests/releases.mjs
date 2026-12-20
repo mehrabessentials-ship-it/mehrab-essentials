@@ -33,3 +33,14 @@ assert.equal((await call(req)).status,409);
 deployments[0].versions[0].percentage=50;
 assert.equal((await call()).status,409);
 console.log('Release checks passed');
+
+globalThis.fetch=async(url,options)=>{
+  if(options.redirect!=='manual')throw new TypeError('Unsupported redirect mode');
+  return new Response('secret upstream text',{status:302,headers:{Location:'https://example.org'}});
+};
+const rejected=await call();
+assert.equal(rejected.status,502);
+const detail=(await rejected.json()).error;
+assert.match(detail,/HTTP 302/);
+assert(!detail.includes('secret upstream text'));
+console.log('Redirect rejection and error redaction passed');

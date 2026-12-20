@@ -14,11 +14,19 @@ export async function releases(request,env){
     return json({error:'Setup required. Configure RELEASE_ACCOUNT_ID and RELEASE_TOKEN in Cloudflare.'},503);
   const root='https://api.cloudflare.com/client/v4/accounts/'+env.RELEASE_ACCOUNT_ID+'/workers/scripts/mehrab-production';
   async function cf(path,body){
-    const res=await fetch(root+path,{method:body?'POST':'GET',redirect:'error',cache:'no-store',
+    const operation=body?'deployment update':path.slice(1);
+    let res;
+    try{
+      res=await fetch(root+path,{method:body?'POST':'GET',redirect:'manual',cache:'no-store',
       headers:{Authorization:'Bearer '+env.RELEASE_TOKEN,'Content-Type':'application/json'},
       body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(12000)});
-    const data=await res.json();
-    if(!res.ok||!data.success)throw new Error('Cloudflare '+res.status);
+    }catch(e){
+      throw new Error('Cloudflare '+operation+' '+(e.name==='TimeoutError'?'timeout':'request failed'));
+    }
+    // Reject redirects before reading the response or forwarding credentials.
+    if(!res.ok)throw new Error('Cloudflare '+operation+' HTTP '+res.status);
+    const data=await res.json().catch(()=>null);
+    if(!data?.success||!data.result)throw new Error('Cloudflare '+operation+' invalid response');
     return data.result;
   }
   const write=request.method==='POST';
@@ -32,10 +40,12 @@ export async function releases(request,env){
   }
   try{
     const [history,list]=await Promise.all([cf('/deployments'),cf('/versions')]);
-    const sorted=history.deployments.sort((a,b)=>Date.parse(b.created_on)-Date.parse(a.created_on));
+    const rows=Array.isArray(history)?history:history.deployments;
+    const versions=Array.isArray(list)?list:list.items;
+    if(!Array.isArray(rows)||!Array.isArray(versions))throw new Error("Cloudflare unexpected release format");
+    const sorted=rows.sort((a,b)=>Date.parse(b.created_on)-Date.parse(a.created_on));
     const live=sorted[0], id=onlyVersion(live);
     if(!id)return json({error:'No single active version. Check Cloudflare Deployments.'},409);
-    const versions=list.items;
     const find=id=>versions.find(v=>v.id===id);
     const previous=sorted.find(d=>onlyVersion(d)&&onlyVersion(d)!==id);
     const latest=versions[0], prior=find(onlyVersion(previous));
@@ -53,7 +63,7 @@ export async function releases(request,env){
       annotations:{'workers/message':'Mehrab owner '+input.action+' '+tagOf(target)}});
     return json({accepted:true,deployment:result.id});
   }catch(e){
-    const code=/^Cloudflare \d+$/.test(e.message)?e.message:'Cloudflare unavailable';
+    const code=/^Cloudflare (?:(?:deployment update|versions|deployments) (?:HTTP \d+|request failed|timeout|invalid response)|unexpected release format)$/.test(e.message)?e.message:'Cloudflare unavailable';
     return json({error:code+'. Check permissions and deployment history before retrying.'},502);
   }
 }
