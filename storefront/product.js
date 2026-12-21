@@ -24,6 +24,9 @@ if (requested) {
   const image = getProductElement('product-image');
   const gallery = getProductElement('product-thumbnails');
   const picker = getProductElement('product-size');
+  const bottom=getProductElement('bottom-style'), bottomLabel=getProductElement('bottom-label');
+  const note=getProductElement('fit-note');
+  picker.addEventListener('change',()=>{note.hidden=picker.value!=='Custom'});
   const tabs = getProductElement('collar-tabs');
   const panel = getProductElement('collar-panel');
   const result = getProductElement('product-result');
@@ -96,6 +99,8 @@ if (requested) {
     getProductElement('product-size-label').hidden = !sizes.length;
     picker.required = Boolean(sizes.length);
     picker.replaceChildren();
+    bottomLabel.hidden=!product.bottoms;
+    note.hidden=true;
     if (sizes.length) {
       picker.add(new Option('Select size',''));
       for (const size of sizes) {
@@ -103,6 +108,7 @@ if (requested) {
         option.disabled = product.soldOutSizes?.includes(size) || false;
         picker.add(option);
       }
+      if(product.customFit) picker.add(new Option('Custom size','Custom'));
     }
     getProductElement('product-add').disabled = !product.inStock;
     getProductElement('product-mobile-add').disabled = !product.inStock;
@@ -163,6 +169,7 @@ if (requested) {
     panel.setAttribute('aria-label','Choose a collar');
     getProductElement('product-description').textContent = '';
     getProductElement('product-price').textContent = '';
+    bottomLabel.hidden=note.hidden=true;
     getProductElement('product-size-label').hidden = true;
     getProductElement('product-add').disabled = true;
     getProductElement('product-mobile-add').disabled = true;
@@ -182,18 +189,20 @@ if (requested) {
     if(variant){
       quantity=restore.qty;
       selectProduct(variant,true);
+      if(restore.bottom)bottom.value=restore.bottom;
       if([...picker.options].some(o=>o.value===restore.size&&!o.disabled))picker.value=restore.size;
       gallery.children[restore.photo]?.click();
     }
   }
   document.querySelector('a[href="/checkout"]').addEventListener('click',event=>{
     if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-    history.replaceState({...history.state,mehrabPiece:{slug:current?.slug,size:picker.value,qty:quantity,photo:photoIndex,y:scrollY}},'');
+    history.replaceState({...history.state,mehrabPiece:{slug:current?.slug,size:picker.value,bottom:bottom.value,qty:quantity,photo:photoIndex,y:scrollY}},'');
   });
   window.addEventListener('pageshow',()=>{
     const saved=history.state?.mehrabPiece;
     if(saved)requestAnimationFrame(()=>scrollTo({top:saved.y,behavior:'instant'}));
   });
+  note.hidden=picker.value!=='Custom';
   const mobileBuy = document.querySelector('.product-mobile-buy');
   mobileBuy.hidden = false;
   const primaryButton = getProductElement('product-add');
@@ -218,7 +227,7 @@ if (requested) {
     try { bag = JSON.parse(localStorage.getItem('mehrab-bag') || '[]'); }
     catch { bag = []; }
     if (!Array.isArray(bag)) bag = [];
-    const size = picker.value;
+    const size = current.bottoms ? picker.value+' · '+bottom.value : picker.value;
     const existing = bag.find(item => item.slug === current.slug && item.size === size);
     if((existing?.qty||0)+quantity>20){
       result.textContent='Maximum 20 per size. Already in bag: '+(existing?.qty||0)+'.';

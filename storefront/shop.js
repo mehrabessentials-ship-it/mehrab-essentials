@@ -121,7 +121,7 @@ function openPanel(markup) {
 }
 
 function showProduct(p) {
-  openPanel(`<article class="detail"><div>${productPhoto(p.images[0], p.name, {id: 'detail-img', studio: true})}<div class="thumbs">${p.images.map((image,i) => `<button data-image="${image}" data-primary="${i === 0}" aria-pressed="${i === 0}" aria-label="View photo ${i+1}">${productPhoto(image, '', {studio: i === 0})}</button>`).join('')}</div></div><div><p class="eyebrow">${esc(p.fabric || 'Mehrab Essentials')}</p><h2 id="panel-title">${esc(title(p))}</h2><p><strong>${priceDisplay(p)}</strong></p><p>${esc(p.description?.startsWith('$') ? '' : p.description)}</p>${p.inStock ? `<form id="add-form" data-slug="${p.slug}">${unstitched(p) || !p.sizes?.length ? '' : `<label>Size <select aria-label="Size" name="size" required><option value="">Select size</option>${p.sizes.map(size => `<option ${p.soldOutSizes?.includes(size) ? 'disabled' : ''}>${esc(size)}</option>`).join('')}</select></label><a href="${base}/size-guide" target="_blank" rel="noopener">Size guide</a><br>`}<div class="qty-tools"><button type="button" data-step="-1" aria-label="Decrease quantity" disabled>−</button><output>1</output><button type="button" data-step="1" aria-label="Increase quantity">+</button></div><p role="status"></p><button class="cta">Add to bag</button></form>` : '<p>Sold out</p>'}<p><a href="${productUrl(p)}" target="_blank" rel="noopener">Open product page</a></p></div></article>`);
+  openPanel(`<article class="detail"><div>${productPhoto(p.images[0], p.name, {id: 'detail-img', studio: true})}<div class="thumbs">${p.images.map((image,i) => `<button data-image="${image}" data-primary="${i === 0}" aria-pressed="${i === 0}" aria-label="View photo ${i+1}">${productPhoto(image, '', {studio: i === 0})}</button>`).join('')}</div></div><div><p class="eyebrow">${esc(p.fabric || 'Mehrab Essentials')}</p><h2 id="panel-title">${esc(title(p))}</h2><p><strong>${priceDisplay(p)}</strong></p><p>${esc(p.description?.startsWith('$') ? '' : p.description)}</p>${p.inStock ? `<form id="add-form" data-slug="${p.slug}">${unstitched(p) || !p.sizes?.length ? '' : `${p.bottoms?'<label>Bottom style <select name="bottom"><option>Shalwar</option><option>Pajama</option></select></label><br>':''}<label>Size <select aria-label="Size" name="size" required><option value="">Select size</option>${p.sizes.map(size => `<option ${p.soldOutSizes?.includes(size) ? 'disabled' : ''}>${esc(size)}</option>`).join('')}${p.customFit?'<option value="Custom">Custom size</option>':''}</select></label>${p.customFit?'<p><small>Custom size · We’ll call after checkout to confirm measurements.</small></p>':''}<a href="${base}/size-guide"  target="_blank" rel="noopener">Size guide</a><br>`}<div class="qty-tools"><button type="button" data-step="-1" aria-label="Decrease quantity" disabled>−</button><output>1</output><button type="button" data-step="1" aria-label="Increase quantity">+</button></div><p role="status"></p><button class="cta">Add to bag</button></form>` : '<p>Sold out</p>'}<p><a href="${productUrl(p)}" target="_blank" rel="noopener">Open product page</a></p></div></article>`);
 }
 
 function showSaved() {
@@ -193,7 +193,8 @@ panel.addEventListener('click',event=>{
 panel.addEventListener('submit', event => {
   event.preventDefault();
   const slug = event.target.dataset.slug;
-  const size = new FormData(event.target).get('size') || '';
+  const fields=new FormData(event.target);
+  const size=(fields.get('size')||'')+(fields.has('bottom')?' · '+fields.get('bottom'):'');
   const existing = bag.find(line => line.slug === slug && line.size === size);
   const qty=Number(event.target.querySelector('output').value);
   if((existing?.qty||0)+qty>20){

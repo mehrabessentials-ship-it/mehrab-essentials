@@ -1,3 +1,4 @@
+import {fitOptions,selection} from './fit.mjs';
 import {readJson,json,discount} from './checkout.mjs';
 import {fingerprint} from './security.mjs';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(v);
@@ -46,7 +47,8 @@ export async function collect(request,env){
     for(const i of items){
       const p=results.find(p=>p.slug===i.slug);
       if(!p)return empty();
-      const size=JSON.parse(p.sizes).includes(i.size)?i.size:'';
+      const sizes=JSON.parse(p.sizes);
+      const size=selection({sizes,...fitOptions({...p,sharedFit:true},sizes)},i.size)?i.size:'';
       lines.push({name:p.name,qty:i.qty,size});
       total+=discount(p.price,Number(p.rate))*i.qty;
     }

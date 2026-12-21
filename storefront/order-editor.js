@@ -12,7 +12,7 @@ function control(parent,title,tag,props={}){
   return field;
 }
 function describe(key,value){
-  if(key==='lines') return JSON.parse(value).map(l=>[l.name||l.slug,l.size,l.meters?l.meters+' m':'×'+l.qty,money(l.price)].join(' ')).join(', ');
+  if(key==='lines') return JSON.parse(value).map(l=>[l.name||l.slug,l.display_size||l.size,l.meters?l.meters+' m':'×'+l.qty,money(l.price)].join(' ')).join(', ');
   return value===''?'—':String(value);
 }
 let read=()=>({}), generation=0;
@@ -21,7 +21,7 @@ export function editDetails(order,products,api){
   const current=++generation;
   const form=get('order-form'), fields=form.elements, fee=fields.delivery_fee;
   const closed=['Delivered','Dispatched','Cancelled'].includes(order.status);
-  const lines=JSON.parse(order.lines), container=get('edit-lines');
+  const lines=JSON.parse(order.lines).map(l=>({...l,size:l.display_size||l.size})), container=get('edit-lines');
   const fixed=closed||lines.some(l=>l.source_row!=null);
   get('edit-contact').disabled=closed;
   fee.readOnly=closed;
@@ -67,7 +67,9 @@ export function editDetails(order,products,api){
       base=same?line.suit_price??line.original_price??line.price:p.price;
       rate.value=(same?line.discount_rate??0:p.rate)/100;
       const sizes=p?.sizes.length?p.sizes:[same?line.size||'':''];
-      size.replaceChildren(...sizes.map(v=>new Option(v||'One size',v)));
+      const options=p?.bottoms ? [...sizes,...[...sizes,...(p.customFit?['Custom']:[])].flatMap(s=>[s+' · Shalwar',s+' · Pajama'])] : sizes;
+      if(same && line.size && !options.includes(line.size)) options.push(line.size);
+      size.replaceChildren(...options.map(v=>new Option(v||'One size',v)));
       if(same) size.value=line.size||'';
     }
     select();

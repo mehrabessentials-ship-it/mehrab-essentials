@@ -105,3 +105,19 @@ assert(buyers[0].html.includes('/track/'+receipt.tracking));
 assert.match(buyers[0].text,/Charcoal Grey.*M.*× 1/);
 assert.match(buyers[0].text,/Cash on delivery · Rs 4,133/);
 console.log('Customer receipt, checkout replay, tracking and separate owner notification passed');
+
+globalThis.fetch=async()=>Response.json({success:true,hostname:'mehrabessentials.com',action:'checkout'});
+db.exec('UPDATE stock_pools SET quantity=5');
+const stockTotal=()=>db.prepare('SELECT SUM(quantity) AS qty FROM stock_pools').get().qty;
+const start=stockTotal();
+for(const size of ['Custom · Pajama','M · Shalwar','M · Pajama']){
+  const response=await order({...payload,phone:'03001231234',requestId:crypto.randomUUID(),items:[{...items[0],size}]});
+  assert.equal(response.status,201);
+  const {id}=await response.json();
+  const [line]=JSON.parse(db.prepare('SELECT lines FROM orders WHERE id=?').get(id).lines);
+  assert.equal(line.display_size,size);
+  assert.ok(['S','M','L','XL'].includes(line.size));
+}
+assert.equal(stockTotal(),start-3);
+await assert.rejects(order({...payload,requestId:crypto.randomUUID(),items:[{...items[0],size:'M · Invalid'}]}),/available size/);
+console.log('Custom fit, distinct bottom styles, stock holds and invalid options passed');

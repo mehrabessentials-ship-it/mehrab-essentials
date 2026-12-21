@@ -1,6 +1,6 @@
 import {setupReleases} from './releases.js?v=1';
 import {setupReviews} from "./reviews-admin.js";
-import {editDetails, itemChanges} from "./order-editor.js?v=multi1";
+import {editDetails, itemChanges} from "./order-editor.js?v=fit1";
 import {setupSeo} from "./seo-admin.js?v=growth1";
 import {setupPopups} from "./popups.js";
 import {setupCheck} from "./verify.js";
@@ -29,7 +29,7 @@ function money(value) {
   return `PKR ${Number(value).toLocaleString("en-PK")}`;
 }
 
-import {openReceipt} from "./receipt.js?v=4";
+import {openReceipt} from "./receipt.js?v=fit1";
 find("print-order").onclick=()=>{if(selectedOrder)openReceipt(selectedOrder)};
 
 find('fabric-sale').onclick=()=>{
@@ -59,7 +59,7 @@ function chooseOrder(order) {
   const lines = JSON.parse(order.lines);
   find("order-items").replaceChildren(...lines.map(line => {
     const item = document.createElement("li");
-    item.textContent = `${line.name || line.slug} · ${line.size || (line.source_row ? "Control Center row " + line.source_row : "One size")} · ${line.meters?line.meters+' m' + (line.note?' · '+line.note:''):'× '+line.qty}`;
+    item.textContent = `${line.name || line.slug} · ${line.display_size || line.size || (line.source_row ? "Control Center row " + line.source_row : "One size")} · ${line.meters?line.meters+' m' + (line.note?' · '+line.note:''):'× '+line.qty}`;
     return item;
   }));
   for (const field of orderForm.elements) {

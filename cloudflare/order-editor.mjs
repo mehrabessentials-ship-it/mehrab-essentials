@@ -1,3 +1,4 @@
+import {fitStock,fitOptions,selection} from './fit.mjs';
 import {InputError, json, discount} from './checkout.mjs';
 
 // Retain the record and all issued numbers for audit and checkout replay protection.
@@ -6,14 +7,14 @@ export const visibleOrder = `orders.id NOT IN (SELECT order_id FROM order_change
 export const displayNumber = 'COALESCE((SELECT number FROM order_numbers WHERE order_id=orders.id ORDER BY seq DESC LIMIT 1),orders.id)';
 
 export async function choices(db) {
-  const {results} = await db.prepare(`SELECT p.slug,p.name,p.price,p.sizes,
+  const {results} = await db.prepare(`SELECT p.slug,p.name,p.price,p.sizes,${fitStock},
     (SELECT sp.quantity*4 FROM stock s JOIN stock_pools sp ON sp.name=s.pool
       WHERE s.slug=p.slug AND s.size='-') AS free_m,
     json_extract(d.data,'$.collectionSlugs') AS collections,
     COALESCE(pd.rate,(SELECT value FROM config WHERE key='store_discount'),0) AS rate
     FROM products p LEFT JOIN product_details d USING(slug)
     LEFT JOIN product_discounts pd USING(slug) WHERE p.available=1 ORDER BY p.name`).all();
-  return results.map(({collections,sizes,rate,...p})=>({...p,rate:Number(rate),
+  return results.map(({collections,sizes,rate,...p})=>({...p,...fitOptions(p,JSON.parse(collections||"[]").includes("unstitched")?[]:JSON.parse(sizes)),rate:Number(rate),
     fabric:/unstitched/i.test(p.name)||JSON.parse(collections||'[]').includes('unstitched'),
     sizes:/unstitched/i.test(p.name) || JSON.parse(collections||'[]').includes('unstitched') ? [] : JSON.parse(sizes)}));
 }
@@ -63,7 +64,8 @@ export async function saveOrder(db, input) {
       used.add(idx);
       const old=lines[idx]||{}, p=products.get(item?.slug);
       if(idx===-1&&!p?.fabric) throw new InputError('Choose an unstitched fabric.');
-      if(!p||!(p.sizes.length?p.sizes:['']).includes(item.size)||!Number.isInteger(item.qty)||item.qty<1||item.qty>20||
+      const fit=p&&selection(p,item.size);
+      if(!fit||!Number.isInteger(item.qty)||item.qty<1||item.qty>20||
          !Number.isInteger(item.rate)||item.rate<0||item.rate>10000) throw new InputError('Check product, size, quantity and discount.');
       const price=old.slug===p.slug ? old.suit_price??old.original_price??old.price : p.price;
       if(creating && (!p.fabric || item.rate!==p.rate)) throw new InputError('Refresh to use the active fabric discount.');
@@ -80,7 +82,7 @@ export async function saveOrder(db, input) {
         return {slug:p.slug,name:p.name,size:'',qty:1,note:item.note||'',meters:m,suit_price:price,original_price:list,discount_rate:item.rate,override:item.override??null,price:final};
       }
       if(price!==item.base) throw new InputError('Price changed. Refresh and check the order.');
-      return {slug:p.slug,name:p.name,size:item.size,qty:item.qty,original_price:price,discount_rate:item.rate,price:discount(price,item.rate)};
+      return {slug:p.slug,name:p.name,...fit,qty:item.qty,original_price:price,discount_rate:item.rate,price:discount(price,item.rate)};
     });
     if(lines.some((l,i)=>!used.has(i)&&!products.get(l.slug)?.fabric))
       throw new InputError('Only fabric can be removed.');

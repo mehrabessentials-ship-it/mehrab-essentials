@@ -41,7 +41,7 @@ export function openReceipt(order) {
   let meters=0,count=0, gross=0, net=0;
   for(const item of JSON.parse(order.lines)){
     const group=el('div',null,'bill-item');
-    const size=item.size && item.size!=='-' ? ' · '+item.size : '';
+    const size=item.size && item.size!=='-' ? ' · '+(item.display_size||item.size) : '';
     group.append(el('strong',(item.name||item.slug)+size),
       row(item.meters?item.meters+' m':item.qty+' × '+money(item.price),money(item.qty*item.price)));
     if(item.meters)meters+=item.meters;else count+=Number(item.qty);

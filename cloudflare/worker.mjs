@@ -1,3 +1,4 @@
+import {fitStock,fitOptions} from './fit.mjs';
 import {orderReviews} from "./reviews.mjs";
 import {sendOrders} from "./order-mail.mjs";
 import {recovery,tick} from "./recovery.mjs";
@@ -15,7 +16,7 @@ const originals = new Map(originalCatalog.map(product => [product.slug, product]
 
 async function publicCatalog(db) {
   const [products, collections, settings, stock] = await db.batch([
-    db.prepare(`SELECT p.*, d.data, pd.rate FROM products p
+    db.prepare(`SELECT p.*, ${fitStock}, d.data, pd.rate FROM products p
       LEFT JOIN product_details d ON d.slug = p.slug
       LEFT JOIN product_discounts pd ON pd.slug = p.slug WHERE p.available=1 ORDER BY p.slug`),
     db.prepare("SELECT slug, name FROM shop_collections ORDER BY name"),
@@ -45,6 +46,7 @@ async function publicCatalog(db) {
 
     return {
       ...details,
+      ...fitOptions(row,unstitched?[]:sizes),
       slug: row.slug,
       productPath: productPath(row.slug),
       merchantIds: Object.fromEntries(['',...sizes].map(size=>[size,merchantId(row.slug,size)])),

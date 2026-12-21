@@ -19,7 +19,7 @@ function message(row,from){
   const data=JSON.parse(row.tracking);
   const items=row.kind==='Received'?data.items:data;
   const count=items.reduce((sum,item)=>sum+item.qty,0);
-  const lines=items.map(i=>[i.name||i.slug,i.size,'× '+i.qty,'Rs '+(i.price*i.qty).toLocaleString('en-PK')].filter(Boolean).join(' · '));
+  const lines=items.map(i=>[i.name||i.slug,i.display_size||i.size,'× '+i.qty,'Rs '+(i.price*i.qty).toLocaleString('en-PK')].filter(Boolean).join(' · '));
   if(row.kind==='Received'){
    const link='https://mehrabessentials.com/track/'+encodeURIComponent(data.token);
    const fee=data.fee?'Rs '+data.fee.toLocaleString('en-PK'):'Free';

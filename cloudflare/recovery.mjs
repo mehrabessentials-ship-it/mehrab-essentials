@@ -1,3 +1,4 @@
+import {selection} from './fit.mjs';
 import {json,readJson,token} from './checkout.mjs';
 import {verify,fingerprint} from './security.mjs';
 const origin='https://mehrabessentials.com';
@@ -113,7 +114,8 @@ export async function recovery(req,e,path,catalog){
  const products=new Map((await catalog(db)).catalog.map(p=>[p.slug,p])), lines=[];
  for(const i of b.items){
   const p=products.get(i?.slug),size=i?.size??'';
-  if(!p?.inStock||!Number.isInteger(i.qty)||i.qty<1||i.qty>20||typeof size!=='string'||(size&&!p.sizes.includes(size))||p.soldOutSizes.includes(size))return bad();
+  const fit=p&&selection(p,size);
+  if(!p?.inStock||!Number.isInteger(i.qty)||i.qty<1||i.qty>20||typeof size!=='string'||!fit||p.soldOutSizes.includes(fit.size))return bad();
   lines.push({slug:p.slug,size,qty:i.qty,name:p.name,price:p.price,image:p.images?.[0]||''});
  }
  const args=[text(b.customer,100),text(b.city,60),JSON.stringify(lines)];
