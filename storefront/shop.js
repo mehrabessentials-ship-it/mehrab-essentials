@@ -121,7 +121,15 @@ function openPanel(markup) {
 }
 
 function showProduct(p) {
-  openPanel(`<article class="detail"><div>${productPhoto(p.images[0], p.name, {id: 'detail-img', studio: true})}<div class="thumbs">${p.images.map((image,i) => `<button data-image="${image}" data-primary="${i === 0}" aria-pressed="${i === 0}" aria-label="View photo ${i+1}">${productPhoto(image, '', {studio: i === 0})}</button>`).join('')}</div></div><div><p class="eyebrow">${esc(p.fabric || 'Mehrab Essentials')}</p><h2 id="panel-title">${esc(title(p))}</h2><p><strong>${priceDisplay(p)}</strong></p><p>${esc(p.description?.startsWith('$') ? '' : p.description)}</p>${p.inStock ? `<form id="add-form" data-slug="${p.slug}">${unstitched(p) || !p.sizes?.length ? '' : `${p.bottoms?'<label>Bottom style <select name="bottom"><option>Shalwar</option><option>Pajama</option></select></label><br>':''}<label>Size <select aria-label="Size" name="size" required><option value="">Select size</option>${p.sizes.map(size => `<option ${p.soldOutSizes?.includes(size) ? 'disabled' : ''}>${esc(size)}</option>`).join('')}${p.customFit?'<option value="Custom">Custom size</option>':''}</select></label>${p.customFit?'<p><small>Custom size · We’ll call after checkout to confirm measurements.</small></p>':''}<a href="${base}/size-guide"  target="_blank" rel="noopener">Size guide</a><br>`}<div class="qty-tools"><button type="button" data-step="-1" aria-label="Decrease quantity" disabled>−</button><output>1</output><button type="button" data-step="1" aria-label="Increase quantity">+</button></div><p role="status"></p><button class="cta">Add to bag</button></form>` : '<p>Sold out</p>'}<p><a href="${productUrl(p)}" target="_blank" rel="noopener">Open product page</a></p></div></article>`);
+  openPanel(`<article class="detail"><div>${productPhoto(p.images[0], p.name, {id: 'detail-img', studio: true})}<div class="thumbs">${p.images.map((image,i) => `<button data-image="${image}" data-primary="${i === 0}" aria-pressed="${i === 0}" aria-label="View photo ${i+1}">${productPhoto(image, '', {studio: i === 0})}</button>`).join('')}</div></div><div><p class="eyebrow">${esc(p.fabric || 'Mehrab Essentials')}</p><h2 id="panel-title">${esc(title(p))}</h2><p><strong>${priceDisplay(p)}</strong></p><p>${esc(p.description?.startsWith('$') ? '' : p.description)}</p>${p.inStock ? `<form id="add-form" data-slug="${p.slug}">${unstitched(p) || !p.sizes?.length ? '' : `${p.bottoms?'<label>Bottom style <select name="bottom"><option>Shalwar</option><option>Pajama</option></select></label><br>':''}<label>Size <select aria-label="Size" name="size" required><option value="">Select size</option>${p.sizes.map(size => `<option ${p.soldOutSizes?.includes(size) ? 'disabled' : ''}>${esc(size)}</option>`).join('')}${p.customFit?'<option value="Custom">Custom size</option>':''}</select></label>${p.customFit?'<div data-measurements hidden></div>':''}<a href="${base}/size-guide"  target="_blank" rel="noopener">Size guide</a><br>`}<div class="qty-tools"><button type="button" data-step="-1" aria-label="Decrease quantity" disabled>−</button><output>1</output><button type="button" data-step="1" aria-label="Increase quantity">+</button></div><p role="status"></p><button class="cta">Add to bag</button></form>` : '<p>Sold out</p>'}<p><a href="${productUrl(p)}" target="_blank" rel="noopener">Open product page</a></p></div></article>`);
+  const host=panel.querySelector('[data-measurements]');
+  if(host){
+    const picker=panel.querySelector('select[name=size]');
+    const fit=MehrabFit.panel(host);
+    host.readFit=fit.read;
+    picker.onchange=()=>fit.show(picker.value==='Custom');
+    picker.onchange();
+  }
 }
 
 function showSaved() {
@@ -136,7 +144,7 @@ function showBag() {
   const total = bag.reduce((sum,line) => sum+find(line.slug).price*line.qty,0);
   openPanel(`<section class="bag-view"><h2 id="panel-title">Your bag</h2>${bag.map((line,index) => {
     const p = find(line.slug);
-    return `<article class="bag-line">${productPhoto(p.images[0], '', {studio: true})}<div><a href="${productUrl(p)}" target="_blank" rel="noopener">${esc(title(p))}</a><small>${line.size ? esc(line.size)+' · ' : ''}${priceDisplay(p)}</small><div class="qty-tools"><button data-line="${index}" data-change="-1" aria-label="Decrease quantity">−</button><b>${line.qty}</b><button data-line="${index}" data-change="1" ${line.qty>=20?"disabled":""} aria-label="Increase quantity">+</button><button data-line="${index}" data-change="0">Remove</button></div></div><strong>${money(p.price*line.qty)}</strong></article>`;
+    return `<article class="bag-line">${productPhoto(p.images[0], '', {studio: true})}<div><a href="${productUrl(p)}" target="_blank" rel="noopener">${esc(title(p))}</a><small>${line.size ? esc(line.size)+' · ' : ''}${priceDisplay(p)}</small>${line.measurements?"<small>"+esc(MehrabFit.summary(line.measurements))+"</small>":""}<div class="qty-tools"><button data-line="${index}" data-change="-1" aria-label="Decrease quantity">−</button><b>${line.qty}</b><button data-line="${index}" data-change="1" ${line.qty>=20?"disabled":""} aria-label="Increase quantity">+</button><button data-line="${index}" data-change="0">Remove</button></div></div><strong>${money(p.price*line.qty)}</strong></article>`;
   }).join('')}${bag.length ? `<p><strong>Subtotal ${money(total)}</strong></p><p>Delivery fees can be adjusted by Mehrab before dispatch.</p><a class="cta" href="/checkout">Continue to checkout</a>` : '<p>Your bag is empty.</p>'}</section>`);
 }
 
@@ -195,13 +203,14 @@ panel.addEventListener('submit', event => {
   const slug = event.target.dataset.slug;
   const fields=new FormData(event.target);
   const size=(fields.get('size')||'')+(fields.has('bottom')?' · '+fields.get('bottom'):'');
-  const existing = bag.find(line => line.slug === slug && line.size === size);
+  const measurements=event.target.querySelector("[data-measurements]")?.readFit();
+  const existing = !measurements && bag.find(line => line.slug === slug && line.size === size);
   const qty=Number(event.target.querySelector('output').value);
   if((existing?.qty||0)+qty>20){
     event.target.querySelector('[role=status]').textContent='Maximum 20 per size, including items in your bag.';return;
   }
   if (existing) existing.qty+=qty;
-  else bag.push({slug,size,qty});
+  else bag.push({slug,size,qty,measurements});
   save('bag',bag);
   updateCount();
   panel.close();

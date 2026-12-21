@@ -1,4 +1,4 @@
-import {fitStock,fitOptions,selection} from './fit.mjs';
+import {fitStock,fitOptions,selection,measuredFit} from './fit.mjs';
 import {InputError, json, discount} from './checkout.mjs';
 
 // Retain the record and all issued numbers for audit and checkout replay protection.
@@ -64,7 +64,7 @@ export async function saveOrder(db, input) {
       used.add(idx);
       const old=lines[idx]||{}, p=products.get(item?.slug);
       if(idx===-1&&!p?.fabric) throw new InputError('Choose an unstitched fabric.');
-      const fit=p&&selection(p,item.size);
+      const fit=p&&measuredFit(selection(p,item.size),item.measurements);
       if(!fit||!Number.isInteger(item.qty)||item.qty<1||item.qty>20||
          !Number.isInteger(item.rate)||item.rate<0||item.rate>10000) throw new InputError('Check product, size, quantity and discount.');
       const price=old.slug===p.slug ? old.suit_price??old.original_price??old.price : p.price;

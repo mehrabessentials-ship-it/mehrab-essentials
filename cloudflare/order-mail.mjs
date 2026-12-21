@@ -41,7 +41,10 @@ function message(row,from){
     'Address · '+data.address,'City · '+data.city
    ]],['Order details',['Placed · '+placed+' PKT','Payment method · Cash on delivery']]);
   }
-  sections.push(['Items ('+count+')',lines]);
+  sections.push(['Items ('+count+')',lines.map((line,index)=>{
+   const values=items[index].measurements;
+   return values?line+' — Finished measurements (inches) · '+Object.entries(values).map(([key,n])=>key+' '+n).join(' · '):line;
+  })]);
   const summary=[];
   if(!Array.isArray(data)){
    const discount=items.reduce((sum,i)=>sum+((i.original_price??i.price)-i.price)*i.qty,0);

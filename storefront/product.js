@@ -26,7 +26,8 @@ if (requested) {
   const picker = getProductElement('product-size');
   const bottom=getProductElement('bottom-style'), bottomLabel=getProductElement('bottom-label');
   const note=getProductElement('fit-note');
-  picker.addEventListener('change',()=>{note.hidden=picker.value!=='Custom'});
+  const measurementsPanel=MehrabFit.panel(note);
+  picker.addEventListener('change',()=>measurementsPanel.show(picker.value==='Custom'));
   const tabs = getProductElement('collar-tabs');
   const panel = getProductElement('collar-panel');
   const result = getProductElement('product-result');
@@ -100,7 +101,7 @@ if (requested) {
     picker.required = Boolean(sizes.length);
     picker.replaceChildren();
     bottomLabel.hidden=!product.bottoms;
-    note.hidden=true;
+    measurementsPanel.show(false);
     if (sizes.length) {
       picker.add(new Option('Select size',''));
       for (const size of sizes) {
@@ -169,7 +170,7 @@ if (requested) {
     panel.setAttribute('aria-label','Choose a collar');
     getProductElement('product-description').textContent = '';
     getProductElement('product-price').textContent = '';
-    bottomLabel.hidden=note.hidden=true;
+    bottomLabel.hidden=true;measurementsPanel.show(false);
     getProductElement('product-size-label').hidden = true;
     getProductElement('product-add').disabled = true;
     getProductElement('product-mobile-add').disabled = true;
@@ -202,7 +203,7 @@ if (requested) {
     const saved=history.state?.mehrabPiece;
     if(saved)requestAnimationFrame(()=>scrollTo({top:saved.y,behavior:'instant'}));
   });
-  note.hidden=picker.value!=='Custom';
+  measurementsPanel.show(picker.value==='Custom');
   const mobileBuy = document.querySelector('.product-mobile-buy');
   mobileBuy.hidden = false;
   const primaryButton = getProductElement('product-add');
@@ -228,13 +229,14 @@ if (requested) {
     catch { bag = []; }
     if (!Array.isArray(bag)) bag = [];
     const size = current.bottoms ? picker.value+' · '+bottom.value : picker.value;
-    const existing = bag.find(item => item.slug === current.slug && item.size === size);
+    const measurements=measurementsPanel.read();
+    const existing = !measurements && bag.find(item => item.slug === current.slug && item.size === size);
     if((existing?.qty||0)+quantity>20){
       result.textContent='Maximum 20 per size. Already in bag: '+(existing?.qty||0)+'.';
       result.scrollIntoView({block:'center'});return;
     }
     if (existing) existing.qty += quantity;
-    else bag.push({slug:current.slug,size,qty:quantity});
+    else bag.push({slug:current.slug,size,qty:quantity,measurements});
     localStorage.setItem('mehrab-bag',JSON.stringify(bag));
     window.dispatchEvent(new Event('mehrab:bag'));
     result.textContent = quantity+' added to your bag.';

@@ -118,14 +118,31 @@ globalThis.fetch=async()=>Response.json({success:true,hostname:'mehrabessentials
 db.exec('UPDATE stock_pools SET quantity=5');
 const stockTotal=()=>db.prepare('SELECT SUM(quantity) AS qty FROM stock_pools').get().qty;
 const start=stockTotal();
+const measurements={Length:40,Shoulder:18,Chest:42,Waist:40,Hip:44,'Sleeve length':24.5,Armhole:20,Cuff:10,Neck:15.5,'Bottom length':41,'Bottom waist':36,Seat:44,Thigh:26,'Leg opening':16};
 for(const size of ['Custom · Pajama','M · Shalwar','M · Pajama']){
-  const response=await order({...payload,phone:'03001231234',requestId:crypto.randomUUID(),items:[{...items[0],size}]});
+  const response=await order({...payload,phone:'03001231234',requestId:crypto.randomUUID(),items:[{...items[0],size,measurements}]});
   assert.equal(response.status,201);
   const {id}=await response.json();
   const [line]=JSON.parse(db.prepare('SELECT lines FROM orders WHERE id=?').get(id).lines);
   assert.equal(line.display_size,size);
+  assert.deepEqual(line.measurements,size.startsWith("Custom")?measurements:undefined);
   assert.ok(['S','M','L','XL'].includes(line.size));
 }
 assert.equal(stockTotal(),start-3);
 await assert.rejects(order({...payload,requestId:crypto.randomUUID(),items:[{...items[0],size:'M · Invalid'}]}),/available size/);
 console.log('Custom fit, distinct bottom styles, stock holds and invalid options passed');
+db.exec("DELETE FROM cloud_login_attempts WHERE client LIKE 'checkout:%'");
+const custom={...items[0],size:'Custom · Shalwar'};
+for(const invalid of [undefined,{}, {...measurements,Chest:0},{...measurements,Neck:'large'}]){
+ await assert.rejects(order({...payload,requestId:crypto.randomUUID(),items:[{...custom,measurements:invalid}]}),/custom measurements/);
+}
+const twins=await order({...payload,expectedTotal:8266,requestId:crypto.randomUUID(),items:[
+ {...custom,measurements},{...custom,measurements:{...measurements,Chest:46}}]});
+assert.equal(twins.status,201);
+const twinsId=(await twins.json()).id;
+assert.deepEqual(JSON.parse(db.prepare('SELECT lines FROM orders WHERE id=?').get(twinsId).lines).map(i=>i.measurements.Chest),[42,46]);
+globalThis.fetch=async(url,opts)=>{notifications.push(JSON.parse(opts.body));return Response.json({id:'tailoring'})};
+await sendOrders(mailEnv);
+const tailoring=notifications.find(n=>n.subject.includes(twinsId));
+assert.match(tailoring.text,/Chest 42.*Chest 46/s);
+console.log('Custom measurements, validation, separate suits and owner email passed');

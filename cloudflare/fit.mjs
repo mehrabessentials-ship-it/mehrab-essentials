@@ -16,3 +16,18 @@ export function selection(p,value) {
   const size=match[1]==='Custom' && p.customFit ? p.sizes[0] : match[1];
   return p.sizes.includes(size) ? {size,display_size:value} : null;
 }
+
+const dimensions=['Length','Shoulder','Chest','Waist','Hip','Sleeve length','Armhole','Cuff','Neck',
+  'Bottom length','Bottom waist','Seat','Thigh','Leg opening'];
+
+export function measuredFit(fit,values){
+  if(!fit?.display_size?.startsWith('Custom · '))return fit;
+  if(!values || typeof values!=='object' || Array.isArray(values))return null;
+  const measurements={};
+  for(const key of dimensions){
+    const n=values[key];
+    if(!Number.isFinite(n)||n<1||n>120||Math.round(n*100)/100!==n)return null;
+    measurements[key]=n;
+  }
+  return {...fit,measurements};
+}

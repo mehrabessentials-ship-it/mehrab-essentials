@@ -1,4 +1,4 @@
-import {fitStock,fitOptions,selection} from './fit.mjs';
+import {fitStock,fitOptions,selection,measuredFit} from './fit.mjs';
 import { checkoutLimit, fingerprint, verify } from "./security.mjs";
 export const POLICY_VERSION = "2026-08-31";
 
@@ -118,8 +118,10 @@ export async function checkout(request, db, originals, env) {
     const detail = product.data ? JSON.parse(product.data) : originals.get(item.slug);
     const unstitched = detail?.collectionSlugs?.includes("unstitched") || product.name.toLowerCase().includes("unstitched");
     const sizes = unstitched ? [] : JSON.parse(product.sizes);
-    const fit = selection({sizes,...fitOptions(product,sizes)},item.size ?? "");
-    if (!fit) throw new InputError("Select an available size.");
+    const selected = selection({sizes,...fitOptions(product,sizes)},item.size ?? "");
+    if (!selected) throw new InputError("Select an available size.");
+    const fit=measuredFit(selected,item.measurements);
+    if(!fit) throw new InputError("Complete all custom measurements in inches (1–120, up to two decimal places).");
     const rate = product.rate ?? Number(defaultRow?.value ?? 0);
     return { slug: item.slug, name: product.name, ...fit, qty: item.qty,
       price: discount(product.price, rate), original_price: product.price, discount_rate: rate };
@@ -135,7 +137,7 @@ export async function checkout(request, db, originals, env) {
   // Normalize the cart so reordered and split lines have the same short-lived key.
   const counts = new Map();
   for (const line of lines) {
-    const key = JSON.stringify([line.slug,line.display_size||line.size]);
+    const key = JSON.stringify([line.slug,line.display_size||line.size,...(line.measurements?[line.measurements]:[])]);
     counts.set(key,(counts.get(key)||0)+line.qty);
   }
   const number = phone.replace(/\D/g,"").replace(/^00/,"").replace(/^0(?=3\d{9}$)/,"92");

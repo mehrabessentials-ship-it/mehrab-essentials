@@ -12,7 +12,7 @@ function control(parent,title,tag,props={}){
   return field;
 }
 function describe(key,value){
-  if(key==='lines') return JSON.parse(value).map(l=>[l.name||l.slug,l.display_size||l.size,l.meters?l.meters+' m':'×'+l.qty,money(l.price)].join(' ')).join(', ');
+  if(key==='lines') return JSON.parse(value).map(l=>[l.name||l.slug,l.display_size||l.size,MehrabFit.summary(l.measurements),l.meters?l.meters+' m':'×'+l.qty,money(l.price)].join(' ')).join(', ');
   return value===''?'—':String(value);
 }
 let read=()=>({}), generation=0;
@@ -42,6 +42,10 @@ export function editDetails(order,products,api){
     const product=control(box,'Product / colour / collar','select');
     product.parentNode.className='wide';
     const size=control(box,'Size','select');
+    const host=node('div');
+    box.append(host);
+    const measurementsPanel=MehrabFit.panel(host,line.measurements);
+    size.onchange=()=>measurementsPanel.show(size.value.startsWith('Custom · '));
     const qty=control(box,'Quantity','input',{type:'number',min:1,max:20,required:true,value:line.qty});
     const rate=control(box,'Discount %','input',{type:'number',step:'0.01',min:0,max:100,required:true});
     const unit=control(box,'Sell by','select');
@@ -71,6 +75,7 @@ export function editDetails(order,products,api){
       if(same && line.size && !options.includes(line.size)) options.push(line.size);
       size.replaceChildren(...options.map(v=>new Option(v||'One size',v)));
       if(same) size.value=line.size||'';
+      size.onchange();
     }
     select();
     product.onchange=()=>{select();update()};
@@ -83,7 +88,7 @@ export function editDetails(order,products,api){
       form.dispatchEvent(new Event('input'));
     };
     function readRow(){
-      const item={originalIndex:index,slug:product.value,size:size.value,qty:Number(qty.value),rate:Math.round(Number(rate.value)*100),base};
+      const item={originalIndex:index,slug:product.value,size:size.value,measurements:measurementsPanel.read(),qty:Number(qty.value),rate:Math.round(Number(rate.value)*100),base};
       const metered=unit.value==='meter';
       toggle(qty,!metered);toggle(length,metered);toggle(override,metered);toggle(note,metered);
       if(metered){

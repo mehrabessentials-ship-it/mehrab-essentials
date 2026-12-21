@@ -1,6 +1,6 @@
 import {setupReleases} from './releases.js?v=1';
 import {setupReviews} from "./reviews-admin.js";
-import {editDetails, itemChanges} from "./order-editor.js?v=fit1";
+import {editDetails, itemChanges} from "./order-editor.js?v=measure1";
 import {setupSeo} from "./seo-admin.js?v=growth1";
 import {setupPopups} from "./popups.js";
 import {setupCheck} from "./verify.js";
@@ -60,6 +60,11 @@ function chooseOrder(order) {
   find("order-items").replaceChildren(...lines.map(line => {
     const item = document.createElement("li");
     item.textContent = `${line.name || line.slug} · ${line.display_size || line.size || (line.source_row ? "Control Center row " + line.source_row : "One size")} · ${line.meters?line.meters+' m' + (line.note?' · '+line.note:''):'× '+line.qty}`;
+    if(line.measurements){
+      const values=document.createElement('p');
+      values.textContent='Finished measurements · '+MehrabFit.summary(line.measurements);
+      item.append(values);
+    }
     return item;
   }));
   for (const field of orderForm.elements) {

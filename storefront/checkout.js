@@ -116,6 +116,21 @@ function showItems() {
     const total = document.createElement('strong');
     total.textContent = amount(product.price * item.qty);
     line.append(image, description, total);
+    if(item.size?.startsWith('Custom · ')){
+      const details=document.createElement('details');
+      details.style.gridColumn='1/-1';
+      const title=document.createElement('summary');
+      title.textContent='Review or edit measurements';
+      const host=document.createElement('div');
+      details.append(title,host);
+      line.append(details);
+      MehrabFit.panel(host,item.measurements,values=>{
+        item.measurements=values;
+        sessionStorage.removeItem('mehrab-checkout-id');
+        try{localStorage.setItem('mehrab-bag',JSON.stringify(items))}catch{}
+      });
+      details.open=!!host.querySelector('input:invalid');
+    }
     get('checkout-items').append(line);
   }
   return available;
@@ -160,6 +175,13 @@ async function quoteOrder(refresh = false) {
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (button.disabled || !acceptance.checked) return;
+  const missing=get('checkout-items').querySelector('details input:invalid');
+  if(missing){
+    missing.closest('details').open=true;
+    message.textContent='Complete the custom measurements before placing your order.';
+    missing.reportValidity();
+    return;
+  }
   placing = true;
   button.disabled = true;
   message.textContent = 'Placing your order…';
@@ -227,7 +249,7 @@ async function reminders(){
   let timer;
   function save(){
     if(placing)return;
-    post({fromPopup:true,checkout,items,empty:!items.length,customer:form.elements.customer.value,city:form.elements.city.value}).catch(()=>{});
+    post({fromPopup:true,checkout,items:items.map(({slug,size,qty})=>({slug,size,qty})),empty:!items.length,customer:form.elements.customer.value,city:form.elements.city.value}).catch(()=>{});
   }
   save();
   window.addEventListener('mehrab:bag',()=>{clearTimeout(timer);save()});
