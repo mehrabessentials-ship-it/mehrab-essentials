@@ -158,6 +158,12 @@ export async function checkout(request, db, originals, env) {
       insert,
       db.prepare(`INSERT INTO recent_checkouts(signature,order_id,expires)
         SELECT ?,id,unixepoch()+300 FROM orders WHERE id=? AND request_id=?`).bind(signature,id,idempotencyKey),
+      // Freeze owner details alongside the original items for consistent retries.
+      db.prepare(`UPDATE order_mail SET tracking=json_object(
+        'items',json(tracking),'customer',?,'phone',?,'email',?,'address',?,'city',?,
+        'created',?,'fee',?,'subtotal',?)
+        WHERE order_id=? AND kind='New order' AND state='Queued'`)
+        .bind(customer,phone,email,address,city,created,fee,subtotal,id),
       db.prepare(`INSERT INTO order_mail(order_id,kind,state,recipient,number,total,tracking)
         SELECT id,'Received','Queued',trim(email),id,subtotal+initial_fee,
           json_object('token',tracking_token,'fee',initial_fee,'items',json(lines))

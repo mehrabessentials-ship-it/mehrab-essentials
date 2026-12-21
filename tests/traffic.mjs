@@ -85,7 +85,8 @@ assert.deepEqual(notifications[0].to,['mehrabessentials@gmail.com']);
 assert.match(notifications[0].subject,/New order MEH-.*4,133/);
 assert.match(notifications[0].text,/Charcoal Grey.*M.*× 1/i);
 console.log('Owner notification queued once on checkout without customer email, replay and status update passed');
-const notified={...payload,requestId:crypto.randomUUID(),phone:'03001111222',email:'buyer@example.com'};
+assert.match(notifications[0].text,/Email · Not provided/);
+const notified={...payload,address:'House 12 & <Block A>',requestId:crypto.randomUUID(),phone:'03001111222',email:'buyer@example.com'};
 globalThis.fetch=async()=>Response.json({success:true,hostname:'mehrabessentials.com',action:'checkout'});
 const placed=await order(notified);
 assert.equal(placed.status,201);
@@ -99,6 +100,13 @@ globalThis.fetch=async(url,opts)=>{
 await Promise.all([sendOrders(mailEnv),sendOrders(mailEnv)]);
 const buyers=notifications.filter(n=>n.to[0]===notified.email);
 assert.equal(buyers.length,1);
+const owner=notifications.find(n=>n.to[0]==='mehrabessentials@gmail.com'&&n.subject.includes(receipt.id));
+for(const field of [notified.customer,notified.phone,notified.email,notified.city,'PKT','Discount','Subtotal','Delivery · Free','Cash on delivery','Order total · Rs 4,133']){
+ assert.ok(owner.text.includes(field)&&owner.html.includes(field),field);
+}
+assert.ok(owner.text.includes(notified.address));
+assert.ok(owner.html.includes('House 12 &amp; &lt;Block A&gt;'));
+assert.ok(!buyers[0].html.includes(notified.phone));
 assert.equal(notifications.length,3);
 assert(buyers[0].subject.includes(receipt.id));
 assert(buyers[0].html.includes('/track/'+receipt.tracking));

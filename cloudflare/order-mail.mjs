@@ -17,7 +17,7 @@ function message(row,from){
  const total='Rs '+row.total.toLocaleString('en-PK');
  if(row.kind==='New order'||row.kind==='Received'){
   const data=JSON.parse(row.tracking);
-  const items=row.kind==='Received'?data.items:data;
+  const items=Array.isArray(data)?data:data.items;
   const count=items.reduce((sum,item)=>sum+item.qty,0);
   const lines=items.map(i=>[i.name||i.slug,i.display_size||i.size,'× '+i.qty,'Rs '+(i.price*i.qty).toLocaleString('en-PK')].filter(Boolean).join(' · '));
   if(row.kind==='Received'){
@@ -31,9 +31,32 @@ function message(row,from){
   }
   const admin='https://mehrabessentials.com/admin#orders';
   const title='New order '+number+' · '+total+' · '+count+(count===1?' item':' items');
+  const money=n=>'Rs '+n.toLocaleString('en-PK');
+  const sections=[];
+  // Older jobs contain only the original line array.
+  if(!Array.isArray(data)){
+   const placed=new Date(data.created).toLocaleString('en-GB',{timeZone:'Asia/Karachi',dateStyle:'medium',timeStyle:'short'});
+   sections.push(['Customer',[
+    'Name · '+data.customer,'Phone · '+data.phone,'Email · '+(data.email||'Not provided'),
+    'Address · '+data.address,'City · '+data.city
+   ]],['Order details',['Placed · '+placed+' PKT','Payment method · Cash on delivery']]);
+  }
+  sections.push(['Items ('+count+')',lines]);
+  const summary=[];
+  if(!Array.isArray(data)){
+   const discount=items.reduce((sum,i)=>sum+((i.original_price??i.price)-i.price)*i.qty,0);
+   if(discount>0)summary.push('List price · '+money(data.subtotal+discount),'Discount · −'+money(discount));
+   summary.push('Subtotal · '+money(data.subtotal),'Delivery · '+(data.fee?money(data.fee):'Free'));
+  }
+  summary.push('Order total · '+total);
+  sections.push(['Summary',summary]);
   return JSON.stringify({from,to:['mehrabessentials@gmail.com'],subject:title,
-   text:['MEHRAB ESSENTIALS',title,...lines,'Open orders '+admin].join('\n'),
-   html:`<div style="max-width:520px;margin:auto;padding:28px;font:16px/1.6 Arial;color:#142720"><small>MEHRAB ESSENTIALS</small><h1 style="font:28px Georgia">New order · ${escape(number)}</h1>${lines.map(line=>'<p>'+escape(line)+'</p>').join('')}<p>Order total · <b>${total}</b></p><a href="${admin}" style="display:inline-block;padding:12px 20px;background:#162b25;color:#fff">Open orders</a></div>`});
+   text:['MEHRAB ESSENTIALS',title,...sections.map(([heading,rows])=>[heading,...rows].join('\n')),'Open orders '+admin].join('\n\n'),
+   html:`<div style="max-width:520px;margin:auto;padding:24px;font:16px/1.6 Arial;color:#142720;overflow-wrap:anywhere">
+    <small>MEHRAB ESSENTIALS</small><h1 style="font:26px Georgia">New order · ${escape(number)}</h1>
+    ${sections.map(([heading,rows])=>`<div style="border-top:1px solid #deded7;padding:14px 0">
+     <strong>${heading}</strong>${rows.map(line=>'<p style="margin:6px 0">'+escape(line)+'</p>').join('')}</div>`).join('')}
+    <a href="${admin}" style="display:inline-block;padding:12px 20px;background:#162b25;color:#fff">Open orders</a></div>`});
  }
  const url='https://mehrabessentials.com/'+(/^[a-zA-Z0-9_-]{32}$/.test(row.tracking)?'track/'+row.tracking:'');
  const label=url.endsWith('/')?'Visit Mehrab':'View order';
