@@ -37,3 +37,10 @@ dialog.bill-preview {
   .bill-paper {max-width:100%;margin:0 auto}
 }
 
+
+.bill-controls {flex-wrap:wrap;gap:6px}
+.bill-controls :is(button,select) {min-height:40px;padding:7px}
+.bill-controls .bill-share {width:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.bill-share[hidden],.bill-share [hidden] {display:none!important}
+.bill-share button:first-child {background:#116549;color:white}
+.bill-share p {width:100%;margin:2px 0;font:13px/1.4 Arial;text-align:center}
